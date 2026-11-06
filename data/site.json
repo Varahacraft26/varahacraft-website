@@ -88,16 +88,6 @@
   ],
   "projects": [
     {
-      "title": "Evento Craft",
-      "category": "Websites",
-      "description": "Website for an event management and exhibition stall design company — bold showcase of events, stalls and brand experiences.",
-      "mediaType": "image",
-      "media": "assets/work/eventocraft.jpg",
-      "poster": "",
-      "link": "https://eventocraft.com",
-      "featured": true
-    },
-    {
       "title": "The Expo Maker",
       "category": "Websites",
       "description": "Website for an exhibition stall design & fabrication studio, built to win exhibitor enquiries.",
