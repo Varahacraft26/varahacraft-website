@@ -82,36 +82,48 @@ const intake={
   })))).flat();
  }
 };
+ // Each revision has one create-only commit. Never overwrite a cached manifest.
+ // Keep the original manifest and all its history paths readable during migration.
+ const prefix='site/commits-v2/';
+ const commitPath=n=>prefix+String(n).padStart(16,'0')+'.json';
+ async function loadCurrent(){
+  const names=await listAll(prefix);
+  const path=names.at(-1);
+  if(!path)return (await readOne(manifest))||{history:[],live:null,head:null};
+  const data=await readOne(path);
+  if(!data?.head||commitPath(data.head.revision)!==path)throw Error('Missing site revision');
+  return data;
+ }
  let cached;
- const current=async()=>{
-  if(!cached)cached=getJSON(manifest).then(x=>x||{value:{history:[],live:null,head:null},tag:null});
-  return cached;
- };
+ const current=()=>cached??=loadCurrent();
  return {
   ...intake,
   authorize:auth,limit:4*1024*1024,
-  latest:async published=>(await current()).value[published?'live':'head'],
-  history:async()=>(await current()).value.history,
+  latest:async published=>(await current())[published?'live':'head'],
+  history:async()=>(await current()).history,
   version:async revision=>{
-   const item=(await current()).value.history.find(x=>x.revision===revision);
-   return item?(await getJSON(item.path))?.value:null;
+   const item=(await current()).history.find(x=>x.revision===revision);
+   if(!item)return null;
+   const data=await readOne(item.path);
+   return item.path.startsWith(prefix)?data?.head:data;
   },
   async save(v){
-   const {value,tag}=await current();
-   if((value.head?.revision||0)+1!==v.revision)return false;
-   const path=`site/history/${v.revision}-${crypto.randomUUID()}.json`;
-   await store.put(path,JSON.stringify(v),privateJSON);
+   const value=await current();
    const {revision,status,written_at}=v;
+   if((value.head?.revision||0)+1!==revision)return false;
+   const path=commitPath(revision);
    const history=[{revision,status,written_at,path},...value.history].slice(0,80);
-   const next={history,head:v,live:v.status==='published'?v:value.live};
+   const next={history,head:v,live:status==='published'?v:value.live};
    try{
-    const saved=await store.put(manifest,JSON.stringify(next),{...privateJSON,allowOverwrite:!!tag,...(tag?{ifMatch:tag}:{})});
-    cached=Promise.resolve({value:next,tag:saved.etag});
-    return true;
+    await store.put(path,JSON.stringify(next),{...privateJSON,allowOverwrite:false});
    }catch(error){
-    if(error.name==='BlobPreconditionFailedError'||/already exists|precondition/i.test(error.message))return false;
-    throw error;
+    // A failed storage request alone is not evidence of another editor.
+    const other=await readOne(path);
+    if(other?.head?.revision!==revision)throw error;
+    return false;
    }
+   cached=Promise.resolve(next);
+   return true;
   },
   async assets(){
    const files=[];let cursor;

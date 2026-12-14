@@ -137,3 +137,8 @@ body:has(dialog[open]){overflow:hidden}
 .thumb :is(img,video),.media-card :is(img,video),.fullmedia :is(img,video){object-fit:contain}
 .media-card :is(img,video){max-height:min(32vh,240px)}
 .fullmedia :is(img,video){max-width:min(100%,760px);max-height:min(55vh,520px)}
+
+.project-edit{display:grid;grid-template-columns:70px minmax(0,1fr) auto;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.project-edit img{width:70px;height:52px;border-radius:6px;object-fit:cover}
+#save-error{border-color:#cf705f}#save-error p{margin:9px 0;color:#ffd3c8}
+@media(max-width:580px){.project-edit{grid-template-columns:60px 1fr}.project-edit img{width:60px}.project-edit .actions{grid-column:1/-1;justify-content:flex-end}}

@@ -14,7 +14,7 @@ async function tests(){
  const {state,pages}=cms;
  const map=await (await read('/sitemap.xml')).text();
  const paths=pages.map(p=>p.path);
- assert.equal(paths.length,34);
+ assert.equal(paths.length,33);
  {
  const plan=state.keywordPlan;
  assert.equal(state.studio.reviewUrl,'https://g.page/r/CehwWzURx07-EBM/review');
@@ -56,11 +56,58 @@ async function tests(){
  assert.deepEqual(rows[1],['entry','Google Business Profile']);
  console.log('Private keyword plan, Maps links, hours, protected notes and Google Business Profile attribution passed.');
  }
+ {
+  // Seed an older site and check that its custom edits, menu and revision history survive the upgrade.
+  const prior=structuredClone(state);
+  delete prior.portfolioVersion;
+  prior.projects.push({...prior.projects[0],title:'The Expo Maker',id:'expo-maker',asset:'/assets/site-expomaker.webp'});
+  prior.projects[0].title='Saved work';
+  const target=prior.projects[0], path='/work/'+target.id+'/';
+  prior.menu.push({href:path+'#case',label:'Example'});
+  prior.blocks.push({page:path,title:'Project note',visible:true});
+  prior.seo[path]={title:'Archived project'};
+  prior.keywordPlan[path]='test';
+  prior.copy[JSON.stringify([path,'Text','foo'])]='bar';
+  const rows=[{document:JSON.stringify(prior),revision:1,status:'published'}];
+  const repo={...owner,latest:live=>rows.findLast(item=>!live||item.status==='published'),history:()=>rows.map(({status,revision})=>({status,revision})),save:v=>v.revision===rows.length+1&&!!rows.push(v)};
+  const request=(action,body,db=repo)=>{
+   const req=make('/api/cms/'+action+'/',{method:'POST',headers:{origin:state.studio.domain,'sec-fetch-site':'same-origin','x-studio-editor':'1','content-type':'application/json'},body:JSON.stringify(body)});
+   return gate(req)||handler(req,db);
+  };
+  const publicHTML=async path=>(await handler(make(path),repo)).text();
+  assert((await publicHTML('/work/')).includes('Saved work'));
+  assert(!(await publicHTML('/work/')).includes('The Expo Maker'));
+  assert.equal((await handler(make('/work/expo-maker/'),repo)).status,404);
+  const cmd={id:target.id,status:'draft',revision:1};
+  assert.equal((await request('remove-project',cmd,{...repo,authorize:()=>false})).status,403);
+  assert.equal((await request('remove-project',{...cmd,id:'missing'})).status,409);
+  const removed=await request('remove-project',cmd);
+  assert.equal(removed.status,200);
+  const draft=await removed.json();
+  assert.equal(draft.status,'draft');
+  assert(!draft.pages.some(p=>p.path===path));
+  assert(!draft.state.services.some(s=>s.ref===target.id));
+  assert(!draft.state.menu.some(m=>m.href.startsWith(path)));
+  assert(!draft.state.blocks.some(b=>b.page===path));
+  assert(!draft.state.seo[path]&&!draft.state.keywordPlan[path]);
+  assert((await publicHTML('/work/')).includes('Saved work'));
+  assert.equal((await request('remove-project',cmd)).status,409);
+  assert.equal((await request('remove-project',{...cmd,revision:2,status:'published',id:prior.projects[1].id})).status,409);
+  assert.equal((await request('save',{state:draft.state,revision:2,status:'published'})).status,200);
+  assert.equal((await handler(make(path),repo)).status,404);
+  assert(!(await publicHTML('/sitemap.xml')).includes(path));
+  for(const p of draft.pages)assert(!(await publicHTML(p.path)).includes('href="'+path+'"'),p.path);
+  const direct=await request('remove-project',{revision:3,status:'published',id:prior.projects[1].id});
+  assert.equal(direct.status,200);
+  assert.equal((await handler(make('/work/'+prior.projects[1].id+'/'),repo)).status,404);
+  assert.equal(rows.length,4);
+  console.log('Portfolio migration, draft isolation, direct removal, conflicts, protected access and all linked pages passed.');
+ }
  const originalHome=(await (await read('/')).text());
  for(const token of ['vc-ribbon','About Us','/about-us/','Print &amp; installation','vc-facts','vc-play','id="process"','id="brief-form"','id="client-files" multiple','name="phone"','/brief.js','/services/print-and-installation/'])assert(originalHome.includes(token),token);
  assert.equal(state.services.length,8);
- assert.equal(state.projects.length,15);
-assert.equal(new Set(pages.map(v=>v.effect)).size,34);
+ assert.equal(state.projects.length,14);
+assert.equal(new Set(pages.map(v=>v.effect)).size,33);
  assert(originalHome.includes('id="exhibition-stalls"')&&originalHome.includes('data-pavilion')&&originalHome.includes('src="/assets/pavilion.png"'));
  assert(existsSync('public/assets/pavilion-art.webp'));
  const flat=structuredClone(state);flat.theme.stall360=false;flat.seo['/']={effect:'Off'};

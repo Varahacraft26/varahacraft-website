@@ -206,7 +206,7 @@ page('studio','The Studio & Our Process | VarahaCraft',`Meet VarahaCraft, an ind
  <div>${label('Our process')}<h2>How we <em>work.</em></h2></div>
  ${steps}
  </section>
- <section class="wrap studio-work"><div class="section-head"><h2>From the <em>studio.</em></h2><a class="btn outline" href="/work/">All projects</a></div>${workGrid(projects.length>14?[projects[5],projects[14]]:projects.slice(-2))}</section>`);
+ <section class="wrap studio-work"><div class="section-head"><h2>From the <em>studio.</em></h2><a class="btn outline" href="/work/">All projects</a></div>${workGrid(projects.length>=7?[projects[5],projects.at(-1)]:projects.slice(-2))}</section>`);
 const goals=[...services.map(s=>[s.id,s.goal]),['other','Something else']];
 const data={projects:state.projects.map(({id,title,service})=>({id,title,service})),services:state.services.map(({id,name,ask})=>({id,name,ask})),name:state.studio.name,email:state.studio.email,phone:state.studio.number};
 const form=`<section class="wrap contact-layout">

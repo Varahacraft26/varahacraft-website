@@ -38,6 +38,34 @@ function restoreHome(s){
   s.theme.ribbonSeconds=34;
   s.contentVersion=3;
  }
+// Remove project dependencies together, retaining uploaded assets and prior revisions.
+function removeProject(state,id){
+ const index=state.projects.findIndex(p=>p.id===id);
+ if(index<0)return false;
+ const path='/work/'+id+'/';
+ const pointsTo=value=>{
+  if(!value)return false;
+  try{
+   const link=new URL(value,state.studio.domain);
+   return link.origin===state.studio.domain&&(link.pathname.replace(/\/+$/,'')+'/'===path||
+    (link.pathname.replace(/\/+$/,'')==='/contact'&&link.searchParams.get('project')===id));
+  }catch{return false}
+ };
+ state.projects.splice(index,1);
+ for(const v of state.services)if(v.ref===id)v.ref=state.projects.find(p=>p.service===v.id)?.id||'';
+ state.menu=state.menu.filter(m=>!pointsTo(m.href));
+ if(!state.menu.length)state.menu.push({label:'Home',href:'/'});
+ state.blocks=state.blocks.filter(b=>b.page!==path);
+ for(const b of [...state.blocks,...state.pages])if(pointsTo(b.href))b.href='/work/';
+ for(const p of state.projects)if(pointsTo(p.link))p.link='';
+ for(const k of Object.keys(state.copy)){
+  const [scope,kind,original]=JSON.parse(k);
+  if(scope===path||kind==='Link'&&(pointsTo(original)||pointsTo(state.copy[k])))delete state.copy[k];
+ }
+ delete state.seo[path];
+ if(state.keywordPlan)delete state.keywordPlan[path];
+ return true;
+}
 function upgrade(s){
  if(!s.contentVersion){
   if(!s.locations.some(l=>l.id==="bengaluru"))s.locations.push({...bengaluru});
@@ -58,6 +86,11 @@ function upgrade(s){
  }
  s.studio.reviewUrl??='';
  s.keywordPlan??=keywordPlan();
+ if(!s.portfolioVersion){
+  const old=s.projects.find(p=>p.id==='expo-maker'&&p.title==='The Expo Maker'&&p.asset==='/assets/site-expomaker.webp');
+  if(old)removeProject(s,old.id);
+  s.portfolioVersion=1;
+ }
  s.studio.manualDomain??=false;
  s.studio.geminiServices??=true;
  s.studio.aiSearch??=true;
@@ -192,4 +225,4 @@ function validate(s){
  required(s.theme,"heroImage","texture","rings");
  if(new TextEncoder().encode(JSON.stringify(s)).length>850000)fail("Content is over 850 KB. Shorten text or reduce the number of pages.");
 }
-export {upgrade,initial,validate,safeURL};
+export {removeProject,upgrade,initial,validate,safeURL};

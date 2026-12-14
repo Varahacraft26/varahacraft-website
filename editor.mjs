@@ -99,7 +99,7 @@ function notify(message,error=false){
  if(dialog.open)dialog.append(el);else document.body.append(el);
  timer=setTimeout(()=>el.hidden=true,error?7000:3200);
 }
-dialog.addEventListener('close',()=>{const toast=$('#toast');document.body.append(toast);dialog.replaceChildren()});
+dialog.addEventListener('close',()=>{if(dialog.open)return;const toast=$('#toast');document.body.append(toast);dialog.replaceChildren()});
 function modal(content,cls=''){
  if(dialog.contains($('#toast')))document.body.append($('#toast'));
  dialog.className=cls;dialog.innerHTML=content;dialog.showModal();
@@ -108,18 +108,22 @@ function closeBtn(){return button('Close',()=>dialog.close(),'quiet')}
 function title(s,t=''){return `<div class="title"><div><h2>${esc(s)}</h2>${t?`<p>${esc(t)}</p>`:''}</div></div>`}
 function panel(name,inside,note=''){return `<section class="panel">${title(name,note)}${inside}</section>`}
 function grid(...items){return `<div class="grid">${items.join('')}</div>`}
-function status(){
+function syncStatus(){
  const el=$('#status');if(!el)return;
  el.textContent=busy?'Saving…':dirty?'Unsaved changes':db.status==='draft'?'Saved draft':'Published version';
  el.classList.toggle('dirty',dirty);
  document.querySelectorAll('.save').forEach(b=>b.disabled=busy);
 }
-function mark(){dirty=true;status()}
+function mark(){dirty=true;syncStatus()}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
 async function call(name,opts={}){
  const r=await fetch('/api/cms/'+name.replace(/^([^?]+)(\?.*)?$/,'$1/$2'),{...opts,headers:{'X-Studio-Editor':'1',...opts.headers}});
  const data=await r.json().catch(()=>null);
- if(!r.ok||!data)throw Error(data?.error||'Could not connect. Reopen the editor and try again.');
+ if(!r.ok||!data){
+  const help={401:'Your login expired. Sign in in another tab, then retry.',403:'Check your login and the admin domain.',409:'Another version exists. Download your edits before refreshing.',413:'File or content is too large.',429:'Too many requests. Wait one minute before retrying.',503:'The storage service is unavailable. Check the private storage connection.'};
+  const message=data?.error||help[r.status]||'The editor could not reach its API. Check the site deployment.';
+  throw Object.assign(Error(message+' ('+r.status+')'),{status:r.status});
+ }
  return data;
 }
 const post=(name,data)=>call(name,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'}});
@@ -128,14 +132,15 @@ function confirmAction(head,info,action,label){
 }
 async function save(state){
  if(busy)return;
- busy=true;status();
+ busy=true;syncStatus();
  const snapshot=JSON.stringify(doc);
  try{
   Object.assign(db,await post('save',{status:state,state:doc,revision:db.revision,path:page}));
   dirty=snapshot!==JSON.stringify(doc);
-  if(['Dashboard','History'].includes(tab))draw();
+  if(!dirty){doc=db.state;draw()}
+  else if($('#save-error'))$('#save-error').hidden=true;
   notify(state==='published'?'Published to this site.':'Draft saved. The visitor view is unchanged.');
- }finally{busy=false;status()}
+ }catch(e){reportSaveError(e)}finally{busy=false;syncStatus()}
 }
 async function preview(path=page){
  const data=await post('preview',{state:doc,path});
@@ -161,7 +166,7 @@ function field(obj,key,label,type='',opt={}){
  return `<label class="field"><span>${esc(label)}</span>${control}${opt.help?`<small>${esc(opt.help)}</small>`:''}</label>`;
 }
 const photo=(src,video=false)=>src?video?`<video muted playsinline preload="metadata" src="${attr(src)}"></video>`:`<img src="${attr(src)}" loading="lazy" alt="">`:'<div class="empty-media">No file</div>';
-const builtins=["logo.png","brand-identity.webp","cgi-perfume.webp","geology.webp","golden-glow.webp","hero-poster.webp","motion-3d.webp","orbit.webp","rings.webp","site-bollywoodfarms.webp","site-expomaker.webp","site-greenzone.webp","site-luxotic.webp","site-skyline.webp","stall-corner.webp","stall-detail.webp","stall-front.webp","work-graphics.webp","work-install.webp","work-ooh.webp","work-packaging.webp","work-ugc-poster.webp","work-ugc.mp4","showreel.mp4"].map(label=>({label,src:'/assets/'+label,mime:label.endsWith('mp4')?'video/mp4':'image/webp'}));
+const builtins=["logo.png","brand-identity.webp","cgi-perfume.webp","geology.webp","golden-glow.webp","hero-poster.webp","motion-3d.webp","orbit.webp","rings.webp","site-bollywoodfarms.webp","site-greenzone.webp","site-luxotic.webp","site-skyline.webp","stall-corner.webp","stall-detail.webp","stall-front.webp","work-graphics.webp","work-install.webp","work-ooh.webp","work-packaging.webp","work-ugc-poster.webp","work-ugc.mp4","showreel.mp4"].map(label=>({label,src:'/assets/'+label,mime:label.endsWith('mp4')?'video/mp4':'image/webp'}));
 function media(obj,k,label,video=false){
  const src=obj[k];
  return `<div class="media-field"><div class="thumb">${photo(src,video)}</div><div class="media-input">${field(obj,k,label,'',{placeholder:video?'MP4 or WebM link':'Image URL'})}<div class="actions">${button('Choose or upload',()=>picker(obj,k,video),'mini')}${src?button('Clear',()=>{obj[k]='';mark();draw()},'mini quiet'):''}</div></div></div>`;
@@ -203,7 +208,7 @@ function list(name,key,blank,body,{min=0,orderOnly=false,intro='',hideAdd=false,
  const arr=doc[key],ix=Math.max(0,Math.min(focusIndex[key]||0,arr.length-1)),item=arr[ix];
  const move=by=>{const i=ix+by;arr.splice(ix,1);arr.splice(i,0,item);focusIndex[key]=i;mark();draw()};
  const add=()=>{arr.push(blank());focusIndex[key]=arr.length-1;mark();draw()};
- const remove=()=>confirmAction('Remove this item?','Save the draft to keep this edit or publish it when ready.',()=>{
+ const remove=()=>key==='projects'?removeWork(item):confirmAction('Remove this item?','Save the draft to keep this edit or publish it when ready.',()=>{
   if(afterDelete)afterDelete(item);
   arr.splice(ix,1);focusIndex[key]=Math.max(0,ix-1);mark();draw()
  },'Remove item');
@@ -215,6 +220,61 @@ function list(name,key,blank,body,{min=0,orderOnly=false,intro='',hideAdd=false,
  return `<section class="panel">${row}${controls}${body(item,ix,cfg)}</section>`;
 }
 const projOptions=()=>options(doc.projects,'title');
+function workControls(){
+ if(page!=='/work/'&&!page.startsWith('/work/'))return '';
+ const rows=doc.projects.map((p,i)=>[p,i]).filter(([p])=>page==='/work/'||page==='/work/'+p.id+'/');
+ const cards=rows.map(([p,i])=>`<div class="project-edit">
+ <img loading="lazy" alt="" src="${attr(p.asset)}">
+ <div><strong>${esc(p.title||'Untitled project')}</strong><small>${esc(p.type)}</small></div>
+ <div class="actions">${button('Edit',()=>{focusIndex.projects=i;go('Projects')},'mini')}${button('Remove',()=>removeWork(p),'mini danger save')}</div></div>`);
+ return panel('Work projects',cards.join('')||'<p>No projects here.</p>','Edit the project itself here. Page text overrides below only change individual labels.');
+}
+function removeWork(p){
+ if(busy)return;
+ const id=p.id;
+ const draft=db.status==='draft';
+ if(dirty){
+  return confirmAction('Remove '+p.title+' from your edits?', 'You have unsaved changes. This removes the item locally. Save the draft or publish to keep these edits.',()=>{
+   const i=doc.projects.indexOf(p);
+   if(i<0)return;
+   doc.projects.splice(i,1);
+   if(id&&!doc.projects.some(other=>other.id===id)){
+    const removed='/work/'+id+'/';
+    for(const s of doc.services)if(s.ref===id)s.ref=doc.projects.find(other=>other.service===s.id)?.id||'';
+    delete doc.seo[removed];delete doc.keywordPlan[removed];
+    doc.blocks=doc.blocks.filter(b=>b.page!==removed);
+    doc.menu=doc.menu.filter(m=>m.href!==removed);
+    for(const key of Object.keys(doc.copy))if(JSON.parse(key)[0]===removed)delete doc.copy[key];
+   }
+   focusIndex.projects=Math.max(0,i-1);page='/work/';mark();draw();notify('Removed locally. Save a draft or publish to keep it.');
+  },'Remove item');
+ }
+ const run=async statusName=>{
+  if(busy)return;
+  busy=true;syncStatus();
+  const main=$('main');main.inert=true;
+  try{
+   const old=doc.projects.indexOf(p);
+   const result=await post('remove-project',{id,revision:db.revision,status:statusName});
+   if(result.state.projects.some(v=>v.id===id))throw Error('Removal could not be verified. Refresh your project list.');
+   Object.assign(db,result);doc=db.state;dirty=false;page='/work/';focusIndex.projects=Math.max(0,old-1);
+   draw();
+   notify(statusName==='draft'?'Removed from the saved draft. Publish when ready.':'Removed from the website. The previous version is in History.');
+  }catch(e){reportSaveError(e)}finally{main.inert=false;busy=false;syncStatus()}
+ };
+ modal(title('Remove '+p.title+'?',draft?'Your draft already has changes. Review the draft before publishing.':'This removes the project page and its listings. Media files stay available.')+
+  '<div class="actions">'+button('Cancel',()=>dialog.close())+button('Remove from draft',()=>{dialog.close();return run('draft')},draft?'primary':'quiet')+
+  (draft?'':button('Remove from website',()=>{dialog.close();return run('published')},'primary'))+'</div>','confirm');
+}
+function reportSaveError(e){
+ const area=$('#save-error');if(!area)return notify(e.message,true);
+ area.hidden=false;
+ area.innerHTML='<strong>Save not confirmed</strong><p>'+esc(e.message)+'</p><div class="actions">'+button('Download edits',backup,'mini')+
+  (e.status===403||e.status===401?'<a class="button mini" target="_blank" rel="noopener" href="/admin/">Sign in again</a>':'')+
+  button('Dismiss',()=>area.hidden=true,'mini')+'</div>';
+ area.scrollIntoView?.({block:'nearest'});
+}
+
 function projects(){
  const categories={...doc.groups};delete categories.all;
  return list('Portfolio','projects',()=>({id:slug('project'),title:'New project',category:Object.keys(categories)[0],service:doc.services[0].id,asset:'/assets/hero-poster.webp',position:'center',alt:'',video:'',type:'',craft:'',format:'',detail:'',link:''}),p=>{
@@ -222,7 +282,7 @@ function projects(){
   field(p,'detail','Project story','long')+grid(field(p,'craft','Scope of work'),field(p,'format','Format'))+
   grid(media(p,'asset','Cover image'),media(p,'video','Project video (optional)',true))+
   grid(field(p,'alt','Image description'),field(p,'position','Focal point','',{help:'Use center or percentages such as 50% 30%.'}))
- },{intro:'The first four projects also appear on the home page.'})+panel('Filter labels',grid(...Object.keys(doc.groups).map(k=>field(doc.groups,k,k))));
+ },{intro:'Choose a project below. Remove lets you save a draft or update the website. The first four projects appear on Home.'})+panel('Filter labels',grid(...Object.keys(doc.groups).map(k=>field(doc.groups,k,k))));
 }
 function services(){
  return list('Services','services',()=>({id:slug('service'),name:'New service',short:'New service',photo:'/assets/hero-poster.webp',focus:'center',alt:'',ref:'',summary:'',output:'',ask:'',goal:'Discuss a new service'}),s=>
@@ -279,7 +339,7 @@ function pages(){
  const choices=pageChoices();if(!choices[page])page='/';
  const make=()=>({eyebrow:'',title:'New section',text:'',photo:'',video:'',alt:'',button:'Get in touch',href:'/contact/'});
  return panel('Page editor',`<div class="controls">${select(choices,page,v=>{page=v;draw()},'Choose a page')}${button('Preview page',()=>preview(page))}</div><div id="pagecontent"><p>Loading fields…</p></div>`,'Select a page to edit text, search results and links. Save new pages as drafts to refresh this list.')+
- list('Extra content sections','blocks',()=>({...make(),page,visible:true,top:false}),v=>grid(field(v,'page','Page','select',{items:choices}),field(v,'title','Heading'),field(v,'visible','Visible','check'),field(v,'top','Place above default content','check'))+additional(v),{intro:'Add text, images, film or a call to action to any page.'})+
+ workControls()+list('Extra content sections','blocks',()=>({...make(),page,visible:true,top:false}),v=>grid(field(v,'page','Page','select',{items:choices}),field(v,'title','Heading'),field(v,'visible','Visible','check'),field(v,'top','Place above default content','check'))+additional(v),{intro:'Add text, images, film or a call to action to any page.'})+
  list('Custom pages','pages',()=>({...make(),title:'New page',id:slug('page')}),v=>grid(field(v,'title','Title'),field(v,'id','URL name under /pages/'))+additional(v)+button('Add to menu',()=>{const href='/pages/'+v.id+'/';if(!doc.menu.some(item=>item.href===href))doc.menu.push({label:v.title,href});mark();notify('Added to the menu.')},'mini'),{afterDelete:v=>{const href='/pages/'+v.id+'/';doc.menu=doc.menu.filter(item=>item.href!==href);doc.blocks=doc.blocks.filter(b=>b.page!==href)}});
 }
 async function loadFields(shared,token){
@@ -416,8 +476,8 @@ function draw(){
  app.innerHTML=`<aside><a href="/" class="logo"><img src="/assets/logo.png" alt="VarahaCraft"></a><span class="subhead">Website editor</span><nav>${nav}</nav><div class="side-foot"><a href="/" target="_blank">View website</a>${db.logout?`<a href="${attr(db.logout)}" target="_top">Sign out</a>`:''}</div></aside>
  <main><header><div class="title-line"><h1>${esc(tab)}</h1><small id="status"></small><form action="/admin/logout/" method="post"><button class="quiet mini">Sign out</button></form></div><div class="actions">${button('Preview',()=>preview(previewPath()),'quiet')}${button('Save draft',()=>save('draft'),'save')}${button('Publish',()=>confirmAction('Publish your changes?','This updates the website connected to this editor. All draft changes will become visible together.',()=>save('published'),'Publish now'),'primary save')}</div></header>
  <div class="mobile-nav">${select(Object.keys(screens),tab,v=>go(v),'Editor sections')}</div>
- <article>${screens[tab]()}</article></main>`;
- status();
+ <article><section id="save-error" class="panel" role="alert" hidden></section>${screens[tab]()}</article></main>`;
+ syncStatus();
  if(tab==='Dashboard')traffic(renderToken);
  if(tab==='Enquiries')loadInbox(renderToken);
  if(tab==='Pages & SEO'||tab==='Home & menu')loadFields(tab==='Home & menu',renderToken);

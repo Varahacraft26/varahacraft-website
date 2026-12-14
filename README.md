@@ -1,8 +1,14 @@
 # VarahaCraft website for GitHub and Vercel
 
-This package contains the 34-page website, server-rendered pages, interactive planet, exhibition planner, original portfolio assets, website editor and a storage adapter for a private Vercel Blob store. It is a separate deployment from the review website. The starting content is included. Later changes made in one deployment do not automatically appear in the other.
+This package contains the 33-page website, server-rendered pages, interactive planet, exhibition planner, original portfolio assets, website editor and a storage adapter for a private Vercel Blob store. It is a separate deployment from the review website. The starting content is included. Later changes made in one deployment do not automatically appear in the other.
 
-## Install on the existing project
+## Updating an existing VarahaCraft admin deployment
+
+Keep the existing private Blob store, admin key and domain settings. Replace the application files with the extracted contents in a branch, keeping package.json at the repository root if the Vercel root is the repository root. Use a separate test store for previews. After testing, deploy the production branch. Do not add the ZIP, environment files, admin backups or node_modules to the repo. Skip first-time setup if the existing owner login works.
+
+The standard The Expo Maker item is removed on first load of older content. Other projects and previous stored revisions are retained. Refresh an open editor before making more changes. An update in the ChatGPT review editor will not update the Vercel deployment.
+
+## First installation only
 
 1. Record the current production deployment for rollback. Export the original website and admin data first. Create a new branch in the GitHub repository that feeds www.varahacraft.in. Keep the current production branch intact until the preview passes.
 2. Put the contents of this package at the Vercel project’s configured root in the new branch. Replace the old application there. Avoid mixing old routes, old public/index.html, old rewrites or old admin files with this app. Keep existing DNS records and domain settings in place.
@@ -108,7 +114,7 @@ Use Find a page to browse links, or type a direction like “Open our work”, �
 
 ## Animation and exhibition model
 
-Each of the 34 built-in public pages has an individual animation. In Pages & SEO choose a page and use Page animation to change its effect. Default restores the original motion for that route. Off disables that page’s additional effect. Scroll reveals, the robot, ribbon, planet and stall have their own controls in Motion & style or Assistant. The phone button in Preview switches the preview width. Follow links on the website itself, since draft navigation is disabled.
+Each of the 33 built-in public pages has an individual animation. In Pages & SEO choose a page and use Page animation to change its effect. Default restores the original motion for that route. Off disables that page’s additional effect. Scroll reveals, the robot, ribbon, planet and stall have their own controls in Motion & style or Assistant. The phone button in Preview switches the preview width. Follow links on the website itself, since draft navigation is disabled.
 
 Open /#exhibition-stalls for the interactive model. Drag horizontally or use Left and Right. The arrows in the control bar turn the model 45 degrees. Front view resets it to zero. Use Play to start automatic rotation again. Motion & style controls the homepage model, automatic rotation and seconds per full turn. Switching the model off restores the first gallery image.
 
@@ -165,3 +171,11 @@ https://support.google.com/business/answer/7091
 https://support.google.com/business/answer/9157481
 https://support.google.com/business/answer/3474122
 https://developers.google.com/search/docs/essentials/spam-policies
+
+## Managing Work
+
+Open Projects or Pages & SEO → /work/. Choose Remove next to a project. Remove from website creates a published revision immediately. Remove from draft saves a draft and leaves the public site alone. With an existing draft, review changes and press Publish to make the removal public. Save any unsaved changes before removal. History lets you restore an earlier saved revision as a draft. Media files are retained for other uses.
+
+On Vercel, ensure Production uses its existing private Blob store and the admin origin matches the exact HTTPS domain. Do not create a replacement store when updating a live deployment. Deploy the source from the root of this archive. The hosted review site uses separate storage.
+
+Existing Vercel sites should retain their current private store and owner settings. The first save reads existing site/manifest-v1.json and starts a create-only record under site/commits-v2/ for each new version. Keep both folders and the legacy history. Older builds cannot read new saves. Use the updated admin History to restore content.

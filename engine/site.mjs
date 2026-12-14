@@ -1,9 +1,9 @@
 import {answerBot,refuse,crawlRules,safeJSON} from './security.mjs';
 import {visitor,office} from './visitors.mjs';
-import {initial,validate,upgrade} from './model.mjs';
+import {initial,validate,upgrade,removeProject} from './model.mjs';
 import {render} from './render.mjs';
 import {sitemap} from './editorial.mjs';
-const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css"><script defer src="/admin.js?v=local10"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
+const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css?v=work12"><script defer src="/admin.js?v=work12"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
 const filetypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif","image/gif":"gif","video/mp4":"mp4","video/webm":"webm"};
 const locked={"X-Robots-Tag":"noindex, nofollow","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>Response.json(data,{status,headers:locked});
@@ -15,6 +15,21 @@ const latest=async(repo,live)=>{
  if(repo.hostedDomain&&!data.state.studio.manualDomain)data.state.studio.domain=repo.hostedDomain;
  return data;
 };
+async function saveVersion(repo,data){
+ const revision=data.revision+1;
+ const status=data.status;
+ const pages=render(data.state,'-').pages;
+ const record={revision,status,written_at:new Date().toISOString(),document:JSON.stringify(data.state)};
+ try{
+  if(!await repo.save(record))return bad("A newer version was saved in another window. Download your edits and refresh before publishing.",409);
+ }catch{
+  return bad('Could not confirm storage. Check the latest revision before retrying.',503);
+ }
+ // A secondary history failure must not report a committed save as a failed write.
+ let history;
+ try{history=await repo.history()}catch{history=[{revision,status,written_at:record.written_at}]}
+ return json({revision,status,state:data.state,pages,history});
+}
 async function handler(req,repo){
  const url=new URL(req.url);
  const path=url.pathname.replace(/\/+$/,'')||'/';
@@ -57,19 +72,28 @@ async function handler(req,repo){
    }
    return json(info,201);
   }
+  if(req.method==="POST"&&op==="remove-project"){
+   let data;
+   try{data=await safeJSON(req,4096)}catch{return bad('Invalid project request.')}
+   if(!data||!Number.isSafeInteger(data.revision)||typeof data.id!=='string'||!['draft','published'].includes(data.status))return bad('Check the selected project.');
+   const current=await latest(repo,false);
+   if(data.revision!==current.revision)return bad('The portfolio changed in another tab. Refresh before removing a project.',409);
+   if(current.status==='draft'&&data.status==='published')return bad('Save the removal to your draft, then review and publish all changes together.',409);
+   if(!removeProject(current.state,data.id))return bad('This project is no longer listed. Refresh the editor.',409);
+   try{validate(current.state);render(current.state,'/work/')}catch(e){return bad(e.message||'Check the project details.')}
+   return saveVersion(repo,{state:current.state,status:data.status,revision:data.revision});
+  }
   if(req.method==="POST"&&["save","preview"].includes(op)){
    if(Number(req.headers.get("content-length"))>930000)return bad("The document is too large.",413);
    let data,page;
    try{
     data=await safeJSON(req,930000);
     upgrade(data.state);validate(data.state);
-    page=render(data.state,data.path||"/",true);
+    page=render(data.state,op==="preview"?data.path||"/":"-",op==="preview");
    }catch(e){return bad(e.message||"Check the content you entered.")}
    if(op==="preview")return json(page);
    if(!["draft","published"].includes(data.status)||!Number.isSafeInteger(data.revision)||data.revision<0)return bad("Invalid version.");
-   const ok=await repo.save({revision:data.revision+1,status:data.status,written_at:new Date().toISOString(),document:JSON.stringify(data.state)});
-   if(!ok)return bad("A newer version was saved in another window. Export your edits and reload before publishing.",409);
-   return json({revision:data.revision+1,status:data.status,pages:page.pages,history:await repo.history()});
+   return saveVersion(repo,data);
   }
   return bad("Unknown editor action.",404);
  }
