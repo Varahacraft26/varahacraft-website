@@ -79,6 +79,7 @@ function upgrade(s){
   if(s.studio.hours==='Mon to Sat, 9 am to 6 pm IST')s.studio.hours='Mon to Sat, 10 am to 7 pm IST. Sunday closed';
   s.searchVersion=1;
  }
+ s.studio.linkedin??=studio.linkedin;
  s.studio.mapsUrl??=mapsListing;
  if(s.searchVersion===1){
   if(!s.studio.reviewUrl&&s.studio.number==='919911139009')s.studio.reviewUrl='https://g.page/r/CehwWzURx07-EBM/review';
@@ -163,6 +164,7 @@ function validate(s){
   else if(!["boolean","number"].includes(typeof x))fail("Invalid setting.");
  }
  scan(s);
+ if(typeof s.studio.linkedin!=='string'||(s.studio.linkedin&&!/^https:\/\/(?:www\.)?linkedin\.com\/company\/[a-z0-9_-]+\/?$/i.test(s.studio.linkedin)))fail("Use a LinkedIn company URL such as https://www.linkedin.com/company/varahacraft/ or leave it blank.");
  if(!googleLink(s.studio.mapsUrl)||!googleLink(s.studio.reviewUrl,true))fail("Use a Google Maps or Google review share link.");
  if(!s.keywordPlan||typeof s.keywordPlan!=='object'||Array.isArray(s.keywordPlan)||Object.keys(s.keywordPlan).length>100)fail("Check the keyword plan.");
  for(const [path,text] of Object.entries(s.keywordPlan)){

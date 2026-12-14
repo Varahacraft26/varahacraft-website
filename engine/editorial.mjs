@@ -14,7 +14,7 @@ function schema(state,id,config,opts,meta){
  const {title,desc,cover,path}=meta,domain=studio.domain,url=domain+path;
  const ref=key=>({"@id":domain+"/#"+key});
  const area=locations.map(l=>({"@type":l.id==="delhi-ncr"?"AdministrativeArea":"City",name:l.name,...(l.id==="mumbai"?{alternateName:"Bombay"}:l.id==="bengaluru"?{alternateName:"Bangalore"}:{})}));
- const org={"@type":"Organization",...ref("studio"),name:studio.name,url:domain+"/",logo:new URL(studio.logo,domain).href,email:studio.email,telephone:"+"+studio.number,areaServed:area,sameAs:[studio.instagram,studio.mapsUrl].filter(Boolean),hasOfferCatalog:{"@type":"OfferCatalog",name:"Services",itemListElement:services.map(v=>({"@type":"Offer",itemOffered:{"@type":"Service",name:v.name,url:domain+servicePath(v.id)}}))}};
+ const org={"@type":"Organization",...ref("studio"),name:studio.name,url:domain+"/",logo:new URL(studio.logo,domain).href,email:studio.email,telephone:"+"+studio.number,areaServed:area,sameAs:[studio.instagram,studio.linkedin,studio.mapsUrl].filter(Boolean),hasOfferCatalog:{"@type":"OfferCatalog",name:"Services",itemListElement:services.map(v=>({"@type":"Offer",itemOffered:{"@type":"Service",name:v.name,url:domain+servicePath(v.id)}}))}};
  org.address=studio.address;
  org.contactPoint=[{"@type":"ContactPoint",contactType:"Project enquiries",url:domain+"/contact/",email:studio.email,telephone:"+"+studio.number}];
  if(studio.hours==='Mon to Sat, 10 am to 7 pm IST. Sunday closed'||studio.hours==='Mon to Sat, 9 am to 6 pm IST. Sunday closed'){

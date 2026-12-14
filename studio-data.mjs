@@ -2,6 +2,7 @@
 // The site's inputs are kept here so the exported pages contain meaningful HTML.
 export const studio = {
   phone: '+91 99111 39009', number: '919911139009', email: 'info@varahacraft.in',
+  linkedin: 'https://www.linkedin.com/company/varahacraft/',
   instagram: 'https://www.instagram.com/varahacraft/',
   address: 'New Delhi, India', hours: 'Mon to Sat, 9 am to 6 pm IST'
 };

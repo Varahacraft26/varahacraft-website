@@ -27,6 +27,14 @@ async function tests(){
  assert.equal(new Set(Object.values(plan).join('\n').split('\n')).size,118);
  for(const path of Object.keys(plan))assert(paths.includes(path),path);
  const test=structuredClone(state);
+ const linkedin='https://www.linkedin.com/company/varahacraft/';
+ assert.equal(state.studio.linkedin,linkedin);
+ delete test.studio.linkedin;
+ disabledLink.studio.linkedin='';
+ const hidden=await (await submit('preview',{state:disabledLink,path:'/'})).json();
+ assert(hidden.html&&!hidden.html.includes(linkedin));
+ disabledLink.studio.linkedin='https://www.linkedin.com.fake.test/company/varahacraft/';
+ assert.equal((await submit('preview',{state:disabledLink,path:'/'})).status,400);
  const sentinel='Private editor note 2468';
  test.keywordPlan['/']=sentinel;
  test.studio.reviewUrl='https://g.page/r/example/review';
@@ -46,6 +54,7 @@ async function tests(){
     assert(html.includes('10 am to 7 pm IST. Sunday closed'));
     const org=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'][0];
     assert(org.sameAs.includes(state.studio.mapsUrl));
+    assert(org.sameAs.includes(linkedin)&&html.includes('href="'+linkedin+'"')&&html.includes('>LinkedIn</a>'),path);
     assert.equal(org.contactPoint[0].hoursAvailable.dayOfWeek.length,6);
     assert.equal(org.contactPoint[0].hoursAvailable.closes,'19:00');
    }

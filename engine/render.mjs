@@ -53,7 +53,7 @@ function footer(current){return `<footer class="foot" id="footer">
     <div>${brand()}<p>Independent creative studio<br>${studio.address}</p></div>
     <div><h3>Explore</h3><nav aria-label="Footer">${navlinks(current)}<a href="/studio/">The studio</a><a href="/about-us/#questions">Common questions</a></nav></div>
     <div><h3>Contact</h3><a href="mailto:${studio.email}">${studio.email}</a><a href="tel:+${studio.number}">${studio.phone}</a><p>${studio.hours}</p></div>
-    <div><h3>Connect</h3>${linkTo(wa,'WhatsApp')}${linkTo(studio.instagram,'Instagram')}${studio.mapsUrl?linkTo(studio.mapsUrl,'Google Maps'):''}</div>
+    <div><h3>Connect</h3>${linkTo(wa,'WhatsApp')}${linkTo(studio.instagram,'Instagram')}${studio.linkedin?linkTo(studio.linkedin,'LinkedIn'):''}${studio.mapsUrl?linkTo(studio.mapsUrl,'Google Maps'):''}</div>
    </div>
    <nav class="foot-areas" aria-label="Exhibition stall service areas"><a href="/exhibitions/">Exhibition stalls</a>${locations.map(l=>`<a href="/exhibitions/${l.id}/">${l.name}</a>`).join('')}</nav>
    <div class="foot-legal"><button class="privacy-control" type="button">Visit privacy</button><span>© 2026 ${studio.name}. All rights reserved.</span>${linkTo('/admin/','Admin portal')}</div>
