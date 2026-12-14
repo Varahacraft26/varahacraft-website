@@ -1,0 +1,26 @@
+{
+  "name": "varahacraft",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "prebuild": "node bundle.mjs",
+    "build": "node check.mjs && next build --webpack",
+    "predev": "node bundle.mjs",
+    "dev": "next dev",
+    "start": "next start",
+    "test": "node check.mjs && node test-storage.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0",
+    "next": "16.3.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.4"
+  }
+}

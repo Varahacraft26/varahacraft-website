@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+const origin='https://www.varahacraft.in';
+const req=(path,cookie='',data,from=origin)=>new Request(origin+path,{headers:{cookie,origin:from},...(data?{method:'POST',body:new URLSearchParams(data)}:{})});
+export async function exercise(auth,secret){
+ const cookie=r=>r.headers.get('set-cookie').split(';')[0];
+ const password=crypto.randomUUID(),username='sample.owner';
+ const entry={username,password};
+ const set=(password,key=secret)=>auth(req('/admin/setup/','',{username,password,confirm:password,key}));
+ const login=data=>auth(req('/admin/login/','',data));
+ const read=token=>auth(req('/api/cms/state/',token));
+ assert.equal((await read('')).status,403);
+ const page=await (await auth(req('/admin/'))).text();
+ assert(page.includes('Login ID')&&page.includes('current-password')&&!page.includes('passkey'));
+ assert.equal((await auth(req('/admin/setup/','',entry,'https://example.org'))).status,403);
+ if(secret)assert.equal((await set(password,'wrong')).status,403);
+ assert.equal((await set('short')).status,400);
+ const created=await set(password);
+ assert.equal(created.status,303);
+ const session=cookie(created);
+ for(const flag of ['Secure','HttpOnly','SameSite=Strict','Max-Age=1800'])assert(created.headers.get('set-cookie').includes(flag));
+ assert.equal(await read(session),true);
+ if(secret)assert.equal((await auth(req('/api/cms/state/',session),secret+'A')).status,403);
+ assert.equal((await login({...entry,password:'wrong'})).status,401);
+ assert.equal((await login({...entry,username:'different'})).status,401);
+ const second=await login(entry);
+ assert.equal(second.status,303);
+ assert.equal(await read(cookie(second)),true);
+ const logout=await auth(req('/admin/logout/',session,{}));
+ assert.equal(logout.status,303);assert.equal((await read(session)).status,403);
+ const updated=crypto.randomUUID();
+ assert.equal((await set(updated)).status,303);
+ assert.equal((await read(cookie(second))).status,403);
+ assert.equal((await login(entry)).status,401);
+ const fresh=await login({username,password:updated});
+ assert.equal(await read(cookie(fresh)),true);
+ const now=Date.now;
+ try{Date.now=()=>now()+1801000;assert.equal((await read(cookie(fresh))).status,403)}finally{Date.now=now}
+ for(let i=5;i<10;i++)assert.equal((await login(entry)).status,401);
+ assert.equal((await login(entry)).status,429);
+ console.log('Owner setup, password, ID, reset, session revocation, expiry, logout, origin and throttling passed.');
+}

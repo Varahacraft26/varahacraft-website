@@ -1,0 +1,91 @@
+import {answerBot,refuse,crawlRules,safeJSON} from './security.mjs';
+import {visitor,office} from './visitors.mjs';
+import {initial,validate,upgrade} from './model.mjs';
+import {render} from './render.mjs';
+import {sitemap} from './editorial.mjs';
+const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css"><script defer src="/admin.js?v=local10"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
+const filetypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif","image/gif":"gif","video/mp4":"mp4","video/webm":"webm"};
+const locked={"X-Robots-Tag":"noindex, nofollow","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
+const json=(data,status=200)=>Response.json(data,{status,headers:locked});
+const bad=(error,status=400)=>json({error},status);
+const reply=(txt,type,status=200,priv=false)=>new Response(txt,{status,headers:{"Content-Type":type+"; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"strict-origin-when-cross-origin","Content-Security-Policy":"object-src 'none'; base-uri 'self'; script-src 'self'; form-action 'self'; frame-src 'self' blob:",...(priv?locked:{})}});
+const latest=async(repo,live)=>{
+ const row=await repo.latest(live);
+ const data=row?{revision:row.revision,status:row.status,state:upgrade(JSON.parse(row.document))}:{revision:0,status:"published",state:initial()};
+ if(repo.hostedDomain&&!data.state.studio.manualDomain)data.state.studio.domain=repo.hostedDomain;
+ return data;
+};
+async function handler(req,repo){
+ const url=new URL(req.url);
+ const path=url.pathname.replace(/\/+$/,'')||'/';
+ const read=["GET","HEAD"].includes(req.method);
+ if(path.startsWith("/api/enquiries/")||path==="/api/visit")return visitor(req,repo,path);
+ if(read&&path.startsWith("/media/")){
+  const key=path.slice(7);
+  if(!/^[a-z0-9-]+\.(?:jpg|png|webp|avif|gif|mp4|webm)$/i.test(key))return bad("File not found.",404);
+  return repo.file(key,req);
+ }
+ if(path==="/admin"||path==="/admin.html"||path.startsWith("/api/cms/")){
+  const auth=await repo.authorize(req);
+  if(auth instanceof Response)return auth;
+  if(!auth)return bad("Sign in as the site owner to edit this site.",403);
+  if(!read&&(req.headers.get("x-studio-editor")!=="1"||["cross-site","same-site"].includes(req.headers.get("sec-fetch-site"))))return bad("Reopen the editor on this site.",403);
+  if(read&&(path==="/admin"||path==="/admin.html"))return reply(shell,"text/html",200,true);
+  const op=path.split("/").pop();
+  if(read&&["stats","inbox","attachment"].includes(op))return office(req,repo,op);
+  if(read&&op==="state"){
+   const [current,history,files]=await Promise.all([latest(repo,false),repo.history(),repo.assets()]);
+   return json({...current,history,files,review:!!repo.review,pages:render(current.state,"-").pages,logout:repo.logout||""});
+  }
+  if(read&&op==="revision"){
+   const id=Number(url.searchParams.get("id"));
+   if(!id)return json(initial());
+   const row=await repo.version(id);
+   return row?json(upgrade(JSON.parse(row.document))):bad("Version not found.",404);
+  }
+  if(op==="upload"&&req.method==="PUT"){
+   const mime=req.headers.get("content-type")?.split(";")[0],ext=filetypes[mime];
+   if(!Object.hasOwn(filetypes,mime)||!ext)return bad("Upload JPG, PNG, WebP, AVIF, GIF, MP4 or WebM.");
+   const size=Number(req.headers.get("content-length"));
+   if(!size||size>repo.limit||!req.body)return bad(`Choose a file up to ${Math.floor(repo.limit/1048576)} MB.`,413);
+   const label=(url.searchParams.get("name")||"Media").trim().slice(0,160);
+   const key=crypto.randomUUID()+"."+ext;
+   const info={key,label,mime,bytes:size,written_at:new Date().toISOString()};
+   try{await repo.upload(info,req.body)}catch(e){
+    if(e.message==="Media type mismatch.")return bad("The file does not match its media type. Please export it again.");
+    throw e;
+   }
+   return json(info,201);
+  }
+  if(req.method==="POST"&&["save","preview"].includes(op)){
+   if(Number(req.headers.get("content-length"))>930000)return bad("The document is too large.",413);
+   let data,page;
+   try{
+    data=await safeJSON(req,930000);
+    upgrade(data.state);validate(data.state);
+    page=render(data.state,data.path||"/",true);
+   }catch(e){return bad(e.message||"Check the content you entered.")}
+   if(op==="preview")return json(page);
+   if(!["draft","published"].includes(data.status)||!Number.isSafeInteger(data.revision)||data.revision<0)return bad("Invalid version.");
+   const ok=await repo.save({revision:data.revision+1,status:data.status,written_at:new Date().toISOString(),document:JSON.stringify(data.state)});
+   if(!ok)return bad("A newer version was saved in another window. Export your edits and reload before publishing.",409);
+   return json({revision:data.revision+1,status:data.status,pages:page.pages,history:await repo.history()});
+  }
+  return bad("Unknown editor action.",404);
+ }
+ if(!read)return bad("Method not allowed.",405);
+ const {state}=await latest(repo,true);
+ const canonical=path==="/"?"/":path+"/";
+ const domain=state.studio.domain;
+ const searchable=!repo.review&&state.studio.aiSearch!==false;
+ if(path==="/robots.txt"){
+  const hidden=render(state,"-").pages.filter(p=>p.noindex).map(p=>p.path);
+  return reply(crawlRules(domain,!repo.review&&state.studio.geminiServices!==false,searchable,hidden),"text/plain");
+ }
+ if(answerBot(req)&&(!searchable||state.seo[canonical]?.noindex))return refuse();
+ if(path==="/sitemap.xml")return reply(sitemap(domain,render(state,"-").pages),"application/xml");
+ const page=render(state,canonical);
+ if(repo.review)page.html=page.html.replace(/<meta name="robots" content="[^"]*">/,'<meta name="robots" content="noindex, follow">');
+ return reply(page.html,"text/html",page.found?200:404);
+}
+export {handler,bad,reply};

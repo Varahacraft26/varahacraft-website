@@ -1,0 +1,58 @@
+function exhibitions({locations,gallery,questions,page,cta,label,icon,theme,showModel}){
+ const citylinks=`<section class="wrap territory block-space">${label("Service areas")}<h2>Where we <em>build.</em></h2><div class="city-list">${locations.map(l=>`<a href="/exhibitions/${l.id}/">${l.name}${icon("sparkle",18)}</a>`).join("")}</div></section>`;
+ const planner=(id="")=>`<section class="wrap plan block-space" id="planner">
+ <div><div>${label("Stall planner")}<h2>Plan your <em>space.</em></h2><p>Enter your booked dimensions to start an enquiry. You can add dates, product details and a budget before you send it.</p>${id==='guide'?'':'<a class="textlink" href="/exhibitions/stall-cost-guide/">How to compare stall quotes</a>'}</div>
+ <div class="plot" aria-hidden="true"><div id="diagram"><b id="area">24 m²</b></div></div><small>Gold lines show closed sides. The aisle is at the front.</small></div>
+ <form action="/contact/" method="get" id="stall-form">
+ <input type="hidden" name="service" value="exhibition">
+ <label class="field">City<select name="city">${locations.map(l=>`<option${l.id===id?" selected":""}>${l.name}</option>`).join("")}</select></label>
+ <label class="field">What do you need?<select name="scope"><option>Design, fabrication and branding</option><option>Stall design only</option><option>Fabrication from an existing design</option><option>Branding and graphics only</option></select></label>
+ <div class="field-row"><label class="field">Front width (m)<input required name="width" type="number" min="0.5" step="0.1" max="200" value="6"></label><label class="field">Depth (m)<input required name="depth" type="number" min="0.5" step="0.1" max="200" value="4"></label></div>
+ <label class="field">Open sides<select name="sides"><option value="1">One · Front</option><option value="2" selected>Two · Corner</option><option value="3">Three · Peninsula</option><option value="4">Four · Island</option></select></label>
+ <label class="field">Show and dates (optional)<input name="event" maxlength="120" placeholder="Event, hall and dates"></label>
+ <button class="btn gold">Continue to brief ${icon("sparkle",16)}</button></form>
+ </section>`;
+ const views=`<div class="gallery wrap">
+ <div class="gallery-stage">${gallery.map((v,i)=>`<figure data-view="${i}" ${i?"hidden":""}>${v.video?`<video controlslist="nodownload" src="${v.video}" controls playsinline preload="none" poster="${v.photo}" aria-label="${v.alt}"></video>`:`<img src="${v.photo}" alt="${v.alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>`}</figure>`).join("")}</div>
+ <div class="view-control"><p>VarahaCraft pavilion · 3D design concept</p><div class="choices">${gallery.map((v,i)=>`<button type="button" data-view-select="${i}" aria-pressed="${!i}">${v.name}</button>`).join("")}</div></div></div>`;
+ const main=`<section class="wrap exhibit-intro">${label("Exhibitions")}<h1>Exhibition stall design<br> <em>&amp; fabrication.</em></h1><div><p>Our exhibition stall design and fabrication team in India works in ${locations.map(l=>l.name).join(", ").replace(/, ([^,]+)$/," and $1")}. See your stand in 3D before we build it on the show floor.</p><span class="model-links">${showModel?'<a href="/#exhibition-stalls" class="btn gold">'+icon('rotate',21)+'View 360° stall</a>':''}${cta("Plan your stall","#planner",showModel?'outline':'gold')}</span></div></section>`;
+ const steps=`<section class="wrap build-steps block-space">
+  <div><small>Design</small><h3>Plan the layout</h3><p>We work from your floor plan and open sides. Review a 3D design with product positions, meeting space, storage and fascia sightlines.</p></div>
+  <div><small>Fabrication</small><h3>Build the stand</h3><p>Once the design and finishes are approved, we fabricate the walls, counters and display units and coordinate assembly at the venue.</p></div>
+  <div><small>Branding</small><h3>Fit the graphics</h3><p>We size the signage, wall graphics and screen content to the finished stall. If your stand is already built, book just the branding work.</p></div>
+ </section>`;
+ const faq=`<section class="wrap faq block-space">${label("Common questions")}<h2>Before the <em>show.</em></h2>${questions.map(q=>`<details><summary>${q.question}${icon('plus',23)}</summary><p>${q.answer}</p></details>`).join("")}</section>`;
+ page("exhibitions","Exhibition Stall Design & Fabrication in India | VarahaCraft","Plan a custom exhibition stall in Delhi NCR, Mumbai, Hyderabad or Bengaluru. Get 3D stall design, fabrication, graphics and installation, or branding for an existing stand.",'<div class="wrap exhibition-lead">'+main+views+'</div>'+steps+citylinks+planner()+faq,{cover:gallery[0].photo,exhibition:true});
+page("exhibitions/stall-cost-guide","Exhibition Stall Costs in India | Compare Fabrication Quotes","Compare exhibition stall quotations for a 6 × 4 m space. Check the scope for design, fabrication, lighting, graphics, transport, installation and dismantling.",
+ `<section class="wrap exhibit-intro"><a class="textlink" href="/exhibitions/">All exhibitions</a><h1>Exhibition stall<br><em>costs in India.</em></h1><div><p>Two stalls with the same floor area can cost different amounts. First compare the build, materials and services each supplier has included.</p>${cta("Request a quote","#planner")}</div></section>
+ <section class="wrap local-grid"><div><img src="${gallery[0].photo}" alt="${gallery[0].alt}"><small>Illustrative stall design</small></div>
+ <div>${label("Worked example")}<h2>A 6 × 4 m stall</h2><p>A 6 m frontage and 4 m depth give you 24 m² of floor space. If the front and one side open onto aisles, a full back wall and one side wall add up to 10 running metres. With only the front open, three full walls add up to 14 metres.</p>
+ <h3>What does that change?</h3><p>At an example wall height of 3 m, the two layouts have 30 m² and 42 m² of inside wall surface before doors and cutouts. The extra 12 m² may affect framing, finishing and printing. Check the permitted height in your organiser’s manual.</p>
+ <h3>Already have a stand?</h3><p>If the organiser supplies the structure, ask for a graphics and installation quote using the visible panel sizes. If you have an approved custom design, share its drawings and finishes for a fabrication quote.</p></div></section>
+ <section class="wrap build-steps block-space"><div><small>01</small><h3>Structure and finishes</h3><p>Compare the raised floor, wall heights, paint or laminate, overhead fascia and storage. Ask for the quantities and finish of each counter and display unit.</p></div>
+ <div><small>02</small><h3>Branding and equipment</h3><p>List each graphic by size. Check illuminated logos, screens, power points and furniture separately. Confirm which items are rented and who pays the venue for electricity.</p></div>
+ <div><small>03</small><h3>Show floor costs</h3><p>Confirm transport, handling, assembly, on-site support and dismantling. Ask whether taxes, deposits and organiser fees appear in the quoted total or are payable separately.</p></div></section>`+planner("guide")+citylinks,{cover:gallery[0].photo});
+ for(const city of locations){
+ const {id,name,photo,area,venue,link,tip,example,layout,request}=city;
+ page(`exhibitions/${id}`,`Exhibition Stall Design & Fabrication in ${name} | VarahaCraft`,`VarahaCraft designs, fabricates and brands exhibition stalls in ${name}. See planning guidance for ${venue} and send your stand dimensions for a quote.`,
+ `<section class="wrap exhibit-intro"><a class="textlink" href="/exhibitions/">All exhibitions</a><h1>Exhibition stall design<br>in <em>${name}.</em></h1><div><p>VarahaCraft handles custom stall fabrication, 3D layouts, branding and on-site installation across ${area}.</p>${cta("Start a brief","#planner")}</div></section>
+ <section class="wrap local-grid">
+ <div><img src="${photo}" alt="VarahaCraft exhibition stall concept"><small>Illustrative 3D stall design</small></div>
+ <div>${label("Venue planning")}<h2>${venue}</h2><p>${tip}</p>${link?`<a class="textlink" rel="noopener noreferrer" target="_blank" href="${link}">Venue information</a>`:""}
+ <h3>${example}</h3><p>${layout}</p><h3>What to send us</h3><p>${request}</p></div></section>`+planner(id)+citylinks,{cover:photo,exhibition:true,city:id});
+ }
+ const model=`<figure class="model" data-pavilion>
+  <div class="model-view" data-spin aria-label="Rotate the VarahaCraft exhibition stall" aria-description="Drag or use the arrow keys to turn the model. Home returns to the front.">
+   <img src="/assets/pavilion.png" width="1200" height="800" loading="lazy" decoding="async" alt="VarahaCraft exhibition stall concept with navy fascia, gold trim and two open sides">
+  </div>
+  <figcaption class="model-controls" hidden>
+   <button type="button" data-run aria-label="Pause stall rotation">${icon('pause',16)}${icon('play',16)}</button>
+   <button type="button" data-turn="-45" aria-label="Rotate stall left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m15 5-7 7 7 7"/></svg></button>
+   <output aria-live="off">028°</output>
+   <button type="button" data-turn="45" aria-label="Rotate stall right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m9 5 7 7-7 7"/></svg></button>
+   <button type="button" data-front>Front view</button>
+  </figcaption>
+ </figure>`;
+ return `<section id="exhibition-stalls" class="wrap expo-feature block-space">${theme.stall360?model:`<a href="/exhibitions/"><img loading="lazy" src="${gallery[0].photo}" alt="${gallery[0].alt}"></a>`}<div>${label("Exhibitions")}<h2>From 3D design to <em>show floor.</em></h2><p>Exhibition stall design, fabrication and branding across ${locations.map(l=>l.name).join(", ").replace(/, ([^,]+)$/," and $1")}.</p><a href="/exhibitions/" class="btn outline">Explore stalls ${icon("grid",16)}</a>${theme.stall360?'<span class="model-hint">'+icon('rotate',20)+'360° concept · Drag to rotate</span>':''}</div></section>`;
+}
+export {exhibitions};
