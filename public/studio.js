@@ -285,6 +285,14 @@ const ribbon=one('.vc-ribbon');
   document.querySelectorAll('.vc-facts>div,.vc-about>div,.expo-feature>*,.vc-section-title,.section-head,.project-card,.steps article,.build-steps>div,.vc-play,.vc-promise>div,.contact-info,.vc-services details,.city-list a,.foot-cta,.local-grid>div').forEach(v=>observer.observe(v));
  }
  if(config.hover&&config.cardDepth&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+  for(const b of document.querySelectorAll('.hero-actions .btn,.plan-send .btn')){
+   b.addEventListener('pointermove',e=>{
+    if(!enabled()||e.pointerType==="touch")return;
+    const r=b.getBoundingClientRect();
+    b.style.translate=((e.clientX-r.left)/r.width-.5)*9+'px '+((e.clientY-r.top)/r.height-.5)*7+'px';
+   });
+   b.addEventListener('pointerleave',()=>b.style.translate='');
+  }
   for(const card of document.querySelectorAll('.project-card>a,.expo-feature>a,.vc-play')){
    const face=card.querySelector('.cover')||card;
    let rect=null,job=0,tx=0,ty=0;
@@ -302,3 +310,26 @@ const ribbon=one('.vc-ribbon');
   }
  }
 })();
+
+for(const pair of document.querySelectorAll('.pair')){
+ const range=pair.querySelector('input'),img=pair.querySelector('img:last-of-type');
+ function ready(){
+  if(pair.hasAttribute('data-sketch')){
+   // Trace the same projection so the line study stays registered at every screen size.
+   const c=pair.querySelector('canvas'),w=c.width=960,h=c.height=640,ctx=c.getContext('2d');
+   if(!ctx)return;
+   ctx.drawImage(img,0,0,w,h);
+   const frame=ctx.getImageData(0,0,w,h),p=frame.data,l=new Uint8Array(w*h);
+   for(let i=0;i<l.length;i++)l[i]=(p[4*i]+2*p[4*i+1]+p[4*i+2])/4;
+   for(let i=w;i<l.length-w;i++){
+    const edge=Math.abs(l[i-1]-l[i+1])+Math.abs(l[i-w]-l[i+w]);
+    const v=Math.max(0,edge-14)*1.7+l[i]*.15+(i%32===0||Math.floor(i/w)%32===0?10:0);
+    p[i*4]=6+.82*v;p[i*4+1]=24+v;p[i*4+2]=38+v;
+   }
+   ctx.putImageData(frame,0,0);
+  }
+  range.oninput=()=>pair.style.setProperty('--split',range.value+'%');
+  range.oninput();pair.classList.add('interactive');
+ }
+ if(img.complete&&img.naturalWidth)ready();else img.addEventListener('load',ready,{once:true});
+}

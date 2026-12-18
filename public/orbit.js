@@ -69,6 +69,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
    const url='/#exhibition-stalls';
    return {text:'Drag the 3D stall to see every side. Front view resets it.',links:[['View 360° stall',url]],options:basic,navigate:/open|show|view|take me|dikha|kholo|le chalo/.test(q)?url:null};
   }
+  if(/call ?back|call me|call karo|कॉल कर/.test(q))return reply(say('Send your preferred time on WhatsApp to request a call.','Call ke liye WhatsApp par apna preferred time bhejein.'),[['Request a callback','https://wa.me/'+info.number+'?text='+encodeURIComponent('Please call me about '+(service?.name||'my project')+'. My preferred time is ')],talk]);
   const target=route(q);
   if(target)return target;
   const faq=questions.find(item=>normalize(item.question)===q);
@@ -126,7 +127,13 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
    let prompt=!city?say('Which city is the exhibition in?','Exhibition kis city mein hai?'):!size?say('What size is your stall? Use width × depth in metres, or specify ft.','Stall ka size kya hai? Width × depth metre mein bhejein, ya ft likhein.'):!sides?say('How many sides are open to the aisle?','Kitni sides open hain?'):say('Add your venue, dates and floor plan in the brief. The team will confirm a quote.','Brief mein venue, dates aur floor plan add karein. Team quotation confirm karegi.');
    if(fee&&size&&city&&sides)prompt=say('Please include your venue, dates and floor plan.','Venue, dates aur floor plan bhi bhejiye.');
    const lead=fee?say('Stall cost depends on area, open sides, finishes, graphics, lighting and installation. The team confirms the price after reviewing your plan.','Stall ki cost area, open sides, material, lighting aur branding par depend karti hai. Plan dekhkar team quote degi.'):town||/venue/.test(q)&&city?say(`We cover ${city.name}. A local venue is ${city.venue}.`,`Haan, ${city.name} mein service hai. Ek venue hai ${city.venue}.`):!summary?say('We handle 3D layouts, fabrication, branding and on-site installation.','Hum 3D design, fabrication, branding aur installation karte hain.'):'';
-   return reply([summary,lead,prompt].filter(Boolean).join('\n'),[brief,fee?cost:['Stall planner',route+'#planner'],...(city? [cityLink(city)]:[]),wa],next);
+   const layout=new URLSearchParams();
+   if(size){
+    const [w,,d,unit]=size.split(' '),scale=unit==='ft'?.3048:1;
+    if(Math.min(+w,+d)*scale>=.5){layout.set('width',Number((w*scale).toFixed(1)));layout.set('depth',Number((d*scale).toFixed(1)))}
+   }
+   if(sides)layout.set('sides',sides[0]);
+   return reply([summary,lead,prompt].filter(Boolean).join('\n'),[brief,fee?cost:['Stall planner',route+(layout.size?'?'+layout:'')+'#planner'],...(city? [cityLink(city)]:[]),wa],next);
   }
   if(service&&(chosen||fee||/deliverables|what.*(include|send)|brief|requirements/.test(q)))return reply([service.name,fee?say('For a project quote, please include the following details.','Quote ke liye ye details bhejein.'):service.output,service.ask].filter(Boolean).join('\n'),[view,brief,wa],['Pricing','Timeline','See work']);
   if(/services?|offer|what.*do|kya kar|kya krte|kya kaam|kya kam|help|काम|सर्विस/.test(q))return reply(say('Pick a service to see what’s included.','Kis service ke baare mein jaanna hai?'),[['All services','/services/']],services.map(s=>s.short));

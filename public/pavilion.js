@@ -227,7 +227,38 @@ function viewer(stage){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const saver=!!navigator.connection?.saveData;
  let angle=28,active=config.stallAutoplay&&!reduced.matches&&!saver,visible=false,draw,drag=null,frame=0,prev=0,ready=false,low=false;
- const busy=()=>document.hidden||!visible||!!document.querySelector('dialog[open],body.lock');
+ let revealing=false;
+ function reveal(mesh){
+  if(!config.stallReveal||!config.transitions||!config.pageMotion||saver||reduced.matches||document.body.dataset.effect==='Off'||!zone.animate)return;
+  const paper=document.createElement('canvas'),ctx=paper.getContext('2d');
+  if(!ctx)return;
+  const w=paper.width=960,h=paper.height=640,c=Math.cos(angle*rad),s=Math.sin(angle*rad);
+  paper.className='blueprint';paper.setAttribute('aria-hidden','true');
+  ctx.beginPath();
+  for(let i=0;i<mesh.length;i+=8){
+   const x=mesh[i],y=mesh[i+1]-1.84,z=mesh[i+2],d=c*z-s*x,f=w*1.71/(18-d*cs-y*sn);
+   const u=w*.5+(x*c+z*s)*f,v=h*.5-(y*cs-d*sn)*f;
+   if(i%24===0)ctx.moveTo(u,v);else ctx.lineTo(u,v);
+   if(i%24===16)ctx.closePath();
+  }
+  ctx.lineWidth=.9;ctx.strokeStyle='#98dcffac';ctx.stroke();
+  revealing=true;zone.append(paper);
+  const events=new AbortController();
+  function done(){
+   if(!revealing)return;
+   revealing=false;observer.disconnect();events.abort();paper.remove();sync();
+  }
+  const observer=new IntersectionObserver(([entry])=>{
+   if(entry.intersectionRatio<.25)return;
+   observer.disconnect();
+   const a=paper.animate([{clipPath:'inset(0 0 0 0)'},{clipPath:'inset(0 0 0 100%)'}],{duration:1550,delay:160,fill:'both',easing:'cubic-bezier(.45,0,.22,1)'});
+   a.onfinish=a.oncancel=done;
+  },{threshold:[0,.25]});
+  for(const name of ['pointerdown','keydown','click'])stage.addEventListener(name,done,{capture:true,signal:events.signal});
+  reduced.addEventListener('change',done,{signal:events.signal});
+  observer.observe(zone);
+ }
+ const busy=()=>revealing||document.hidden||!visible||!!document.querySelector('dialog[open],body.lock');
  function paint(){
   angle=((angle%360)+360)%360;
   draw(angle);
@@ -316,7 +347,7 @@ function viewer(stage){
   zone.append(canvas);paint();
   zone.setAttribute('role','slider');zone.setAttribute('aria-valuemin','0');zone.setAttribute('aria-valuemax','359');zone.tabIndex=0;
   zone.classList.add('live');bar.hidden=false;ready=true;
-  controls();sync();
+  controls();reveal(mesh);sync();
  }
  const observer=new IntersectionObserver(entries=>{
   if(!entries[0].isIntersecting)return;

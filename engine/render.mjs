@@ -93,8 +93,9 @@ const content=`<!doctype html>
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
  <link rel="preload" href="/assets/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin>
  ${(home&&theme.mode==='3D planet'||current==='studio')?'<link rel="preload" as="image" href="'+theme.heroImage+'" '+(theme.heroImage==='/assets/orbit.webp'?'imagesrcset="/assets/orbit-s.webp 960w, /assets/orbit-m.webp 1580w, /assets/orbit.webp 2500w" imagesizes="(max-width:760px) 92vw, 80vw"':'')+' fetchpriority="high">':''}
- <link rel="stylesheet" href="/studio.css?v=local10">
- <script src="/studio.js?v=local10" defer></script>
+ <link rel="stylesheet" href="/studio.css?v=studio15">
+ <script src="/studio.js?v=studio15" defer></script>
+ ${body.includes('id="stall-form"')?'<script src="/layout.js" defer></script>':''}
  ${theme.pageMotion&&meta.effect!=='Off'&&theme.transitions?'<script src="/effects.js" defer></script>':''}
  ${home&&body.includes('data-pavilion')?'<script src="/pavilion.js" defer></script>':''}
  ${studio.guideEnabled?'<script src="/orbit.js" defer></script>':''}
@@ -132,7 +133,8 @@ const hero=`<section class="hero" aria-labelledby="intro-title">
    ${label('Independent creative studio · '+studio.address.split(',')[0])}
    <h1 id="intro-title">Design with<br>real <em>gravity.</em></h1>
    <p>VarahaCraft builds brand identities, websites and 3D ads. We design, fabricate and install exhibition stalls in Delhi NCR, Mumbai, Hyderabad and Bengaluru.</p>
-   <div class="hero-actions"><a href="${order.some(v=>v.name==='Enquiry'&&v.visible)?'#contact':'/contact/'}" class="btn gold">Create with us ${icon('sparkle',17)}</a><a href="/work/" class="btn outline">See the work</a></div>
+   <div class="hero-actions"><a href="${order.some(v=>v.name==='Enquiry'&&v.visible)?'#contact':'/contact/'}" class="btn gold">Request a quote ${icon('sparkle',17)}</a><a href="/work/" class="btn outline">See the work</a></div>
+   ${order.some(v=>v.visible&&v.name==='Exhibitions')?'<a class="planner-shortcut" href="/exhibitions/#planner">Plan your exhibition stall ↗</a>':''}
   </div>
  </div>
  <div class="wrap hero-base">
@@ -157,13 +159,13 @@ function serviceList(full){
    <div class="service-photo">${services.map((s,i)=>`<img data-service="${s.id}" src="${s.photo}" alt="${s.alt||s.name}" style="object-position:${s.focus||'center'}" loading="${i===0?'eager':'lazy'}" class="${i===0?'active':''}">`).join('')}</div>
    ${serviceList(true)}</div></div></section>`;
  }
-const expo=exhibitions({locations,gallery,questions,page,cta,label,icon,theme,showModel:theme.stall360&&order.some(v=>v.visible&&v.name==='Exhibitions')});
+const expo=exhibitions({studio,locations,gallery,questions,page,cta,label,icon,theme,showModel:theme.stall360&&order.some(v=>v.visible&&v.name==='Exhibitions')});
 const heading=(category,title,info)=>`<div class="wrap intro-page">${label(category)}<h1>${title}</h1>${info?`<p>${info}</p>`:''}</div>`;
 page('work','Our Work | VarahaCraft','Browse the VarahaCraft portfolio by service, from CGI films and brand identities to client websites, print and social campaigns.',
 heading('Portfolio','Our <em>work.</em>','')+`<section class="wrap archive" aria-label="Portfolio">
  <div class="filters"><div class="choices" role="group" aria-label="Filter projects">${Object.entries(groups).map(([id,name])=>`<button type="button" data-filter="${id}" aria-pressed="${id==='all'}">${flat(name)}</button>`).join('')}</div>
  <span class="result-count" role="status">${projects.length} projects</span></div>
- ${workGrid(projects)}<div class="vc-archive-end"><h2>Your brand could be <em>next.</em></h2>${cta()}</div></section>`,{cover:projects[0]?.asset});
+ ${workGrid(projects)}${studio.showConcept?`<aside class="work-stall" id="stall-concept"><div class="pair" data-sketch><canvas aria-hidden="true"></canvas><img loading="lazy" src="/assets/lumora.webp" width="1200" height="800" alt="LUMORA corner stall concept with a curved teal fascia and amber pendant lights"><i></i><span>Line study</span><span>3D render</span><input type="range" min="0" max="100" value="38" aria-label="Compare line study and 3D render"></div><div>${label('LUMORA · Studio concept')}<h2>Light on <em>display.</em></h2><p>Drag to explore a 6 × 4 m corner stall. Two open sides lead visitors past the pendant lights to a quieter meeting area.</p><p>AI-generated design study for a fictional brand.</p>${cta('Plan a similar stall','/exhibitions/#planner')}</div></aside>`:''}<div class="vc-archive-end"><h2>Your brand could be <em>next.</em></h2>${cta()}</div></section>`,{cover:projects[0]?.asset});
 for (let [k,p] of projects.entries()){
  const next=projects[(k+1)%projects.length];
  const back=`/work/?filter=${p.category}`;
@@ -171,13 +173,13 @@ for (let [k,p] of projects.entries()){
  page(`work/${p.id}`,`${p.title} | ${studio.name}`,p.detail,`<div class="wrap case-page">
   <nav class="crumbs" aria-label="Project path"><a href="/work/">Work</a><span>/</span><a href="${back}">${flat(groups[p.category])}</a></nav>
   <article class="case">
-   <div class="case-text">${label(flat(p.type))}<h1>${flat(p.title)}<em>.</em></h1><p>${p.detail}</p>
+   <div class="case-text">${p.clientLogo?`<img class="client-logo" src="${p.clientLogo}" alt="${flat(p.title)} logo">`:''}${label(flat(p.type))}<h1>${flat(p.title)}<em>.</em></h1><p>${p.detail}</p>
    <dl><dt>Scope</dt><dd>${flat(p.craft)}</dd><dt>Format</dt><dd>${p.format}</dd></dl>
    <div class="case-actions"><a class="btn gold" href="/contact/?project=${p.id}">Plan a similar project</a>
    <a class="textlink" href="${servicePath(p.service)}">${services.find(v=>v.id===p.service)?.short||"Service details"}</a>
    ${p.link?linkTo(p.link,'Visit live site','textlink'):''}</div>
    </div>
-   <div class="case-image ${p.category==='ugc'?'portrait':''}">${preview}</div>
+   <div class="case-image ${p.category==='ugc'?'portrait':''}">${preview}</div>${p.builtPhoto?`<section class="compare-build"><h2>Design to <em>installation.</em></h2><div class="pair"><img loading="lazy" src="${p.asset}" alt="${flat(p.title)} design"><img loading="lazy" src="${p.builtPhoto}" alt="${flat(p.title)} installed"><i></i><span>3D design</span><span>On site</span><input type="range" value="50" min="0" max="100" aria-label="Reveal finished installation"></div><p>Drag to compare the design with the finished work.</p></section>`:''}
   </article>
   <section class="next"><a class="textlink subtle" href="/work/">All work</a><a class="next-title" href="/work/${next.id}/"><small>Next project</small>${flat(next.title)}</a></section>
  </div>`,{project:true,cover:p.asset})
@@ -218,6 +220,7 @@ const form=`<section class="wrap contact-layout">
     <a href="mailto:${studio.email}">${icon('mail',22)}${studio.email}</a>
     <a href="tel:+${studio.number}">${icon('phone',22)}${studio.phone}</a>
     ${linkTo(wa,icon('wa',22)+'Chat on WhatsApp')}
+    ${linkTo('https://wa.me/'+studio.number+'?text='+encodeURIComponent('Hi '+state.studio.name+', please call me back on this number about my project. My preferred time is '),icon('phone',22)+'Request a callback via WhatsApp')}
    </div><div class="address"><p>${studio.address}</p><p>${studio.hours}</p>${studio.mapsUrl?'<p>'+linkTo(studio.mapsUrl,'View our Google Business Profile','textlink')+'</p>':''}${studio.reviewUrl?'<p>'+linkTo(studio.reviewUrl,'Leave a Google review','textlink')+'</p>':''}</div>
   </div>
   <div class="brief" id="brief">

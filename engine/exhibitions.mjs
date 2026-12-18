@@ -1,8 +1,8 @@
-function exhibitions({locations,gallery,questions,page,cta,label,icon,theme,showModel}){
+function exhibitions({studio,locations,gallery,questions,page,cta,label,icon,theme,showModel}){
  const citylinks=`<section class="wrap territory block-space">${label("Service areas")}<h2>Where we <em>build.</em></h2><div class="city-list">${locations.map(l=>`<a href="/exhibitions/${l.id}/">${l.name}${icon("sparkle",18)}</a>`).join("")}</div></section>`;
  const planner=(id="")=>`<section class="wrap plan block-space" id="planner">
  <div><div>${label("Stall planner")}<h2>Plan your <em>space.</em></h2><p>Enter your booked dimensions to start an enquiry. You can add dates, product details and a budget before you send it.</p>${id==='guide'?'':'<a class="textlink" href="/exhibitions/stall-cost-guide/">How to compare stall quotes</a>'}</div>
- <div class="plot" aria-hidden="true"><div id="diagram"><b id="area">24 m²</b></div></div><small>Gold lines show closed sides. The aisle is at the front.</small></div>
+ <div class="layout-card" data-layout="${theme.planner3D?'3d':'plan'}"><div class="layout-bar"><output id="layout-size" aria-live="polite">6 × 4 m · 24 m²</output><button type="button" hidden id="layout-switch">Floor plan</button></div><div class="plot" aria-hidden="true"><div id="diagram"><b id="area">24 m²</b></div></div><small id="layout-note">Gold lines show closed sides. The aisle is at the front.</small></div></div>
  <form action="/contact/" method="get" id="stall-form">
  <input type="hidden" name="service" value="exhibition">
  <label class="field">City<select name="city">${locations.map(l=>`<option${l.id===id?" selected":""}>${l.name}</option>`).join("")}</select></label>
@@ -10,19 +10,24 @@ function exhibitions({locations,gallery,questions,page,cta,label,icon,theme,show
  <div class="field-row"><label class="field">Front width (m)<input required name="width" type="number" min="0.5" step="0.1" max="200" value="6"></label><label class="field">Depth (m)<input required name="depth" type="number" min="0.5" step="0.1" max="200" value="4"></label></div>
  <label class="field">Open sides<select name="sides"><option value="1">One · Front</option><option value="2" selected>Two · Corner</option><option value="3">Three · Peninsula</option><option value="4">Four · Island</option></select></label>
  <label class="field">Show and dates (optional)<input name="event" maxlength="120" placeholder="Event, hall and dates"></label>
- <button class="btn gold">Continue to brief ${icon("sparkle",16)}</button></form>
+ <div class="plan-send"><button class="btn gold">Continue to brief ${icon("sparkle",16)}</button><a class="btn outline" id="plan-wa" hidden rel="noopener noreferrer" target="_blank" href="https://wa.me/${studio.number}">${icon('wa',17)} Quote on WhatsApp</a></div></form>
  </section>`;
  const views=`<div class="gallery wrap">
  <div class="gallery-stage">${gallery.map((v,i)=>`<figure data-view="${i}" ${i?"hidden":""}>${v.video?`<video controlslist="nodownload" src="${v.video}" controls playsinline preload="none" poster="${v.photo}" aria-label="${v.alt}"></video>`:`<img src="${v.photo}" alt="${v.alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>`}</figure>`).join("")}</div>
  <div class="view-control"><p>VarahaCraft pavilion · 3D design concept</p><div class="choices">${gallery.map((v,i)=>`<button type="button" data-view-select="${i}" aria-pressed="${!i}">${v.name}</button>`).join("")}</div></div></div>`;
  const main=`<section class="wrap exhibit-intro">${label("Exhibitions")}<h1>Exhibition stall design<br> <em>&amp; fabrication.</em></h1><div><p>Our exhibition stall design and fabrication team in India works in ${locations.map(l=>l.name).join(", ").replace(/, ([^,]+)$/," and $1")}. See your stand in 3D before we build it on the show floor.</p><span class="model-links">${showModel?'<a href="/#exhibition-stalls" class="btn gold">'+icon('rotate',21)+'View 360° stall</a>':''}${cta("Plan your stall","#planner",showModel?'outline':'gold')}</span></div></section>`;
+ const shows=[
+  ['2027-01-21','SATTE','19–21 January 2027','Yashobhoomi, New Delhi','https://www.satte.in/','Delhi NCR','Plan space for travel presentations and separate seating for buyer meetings.'],
+  ['2027-01-27','IMTEX','21–27 January 2027','BIEC, Bengaluru','https://www.imtex.in/about-the-event.php','Bengaluru','Send machinery weights, power requirements and a loading plan before finalising the platform.']
+ ].filter(([date])=>Date.now()<=Date.parse(date+'T23:59:59+05:30'));
+ const events=shows.length&&studio.showEvents?`<section class="wrap upcoming block-space">${label('Exhibitor calendar')}<h2>Exhibiting in <em>2027?</em></h2>${shows.map(([,name,date,venue,url,city,tip])=>`<article><div><h3>${name}</h3><p>${date} · ${venue}</p></div><p>${tip}</p><div><a class="textlink" href="${url}" target="_blank" rel="noopener noreferrer">Official dates ↗</a><a class="textlink" href="?city=${encodeURIComponent(city)}&amp;event=${encodeURIComponent(name+' · '+date+' · '+venue)}#planner">Plan this stall ↓</a></div></article>`).join('')}</section>`:'';
  const steps=`<section class="wrap build-steps block-space">
   <div><small>Design</small><h3>Plan the layout</h3><p>We work from your floor plan and open sides. Review a 3D design with product positions, meeting space, storage and fascia sightlines.</p></div>
   <div><small>Fabrication</small><h3>Build the stand</h3><p>Once the design and finishes are approved, we fabricate the walls, counters and display units and coordinate assembly at the venue.</p></div>
   <div><small>Branding</small><h3>Fit the graphics</h3><p>We size the signage, wall graphics and screen content to the finished stall. If your stand is already built, book just the branding work.</p></div>
  </section>`;
  const faq=`<section class="wrap faq block-space">${label("Common questions")}<h2>Before the <em>show.</em></h2>${questions.map(q=>`<details><summary>${q.question}${icon('plus',23)}</summary><p>${q.answer}</p></details>`).join("")}</section>`;
- page("exhibitions","Exhibition Stall Design & Fabrication in India | VarahaCraft","Plan a custom exhibition stall in Delhi NCR, Mumbai, Hyderabad or Bengaluru. Get 3D stall design, fabrication, graphics and installation, or branding for an existing stand.",'<div class="wrap exhibition-lead">'+main+views+'</div>'+steps+citylinks+planner()+faq,{cover:gallery[0].photo,exhibition:true});
+ page("exhibitions","Exhibition Stall Design & Fabrication in India | VarahaCraft","Plan a custom exhibition stall in Delhi NCR, Mumbai, Hyderabad or Bengaluru. Get 3D stall design, fabrication, graphics and installation, or branding for an existing stand.",'<div class="wrap exhibition-lead">'+main+views+'</div>'+(studio.showConcept?'<div class="wrap concept-link"><a class="textlink" href="/work/#stall-concept">Explore a 6 × 4 m lighting stall concept ↗</a></div>':'')+steps+citylinks+planner()+events+faq,{cover:gallery[0].photo,exhibition:true});
 page("exhibitions/stall-cost-guide","Exhibition Stall Costs in India | Compare Fabrication Quotes","Compare exhibition stall quotations for a 6 × 4 m space. Check the scope for design, fabrication, lighting, graphics, transport, installation and dismantling.",
  `<section class="wrap exhibit-intro"><a class="textlink" href="/exhibitions/">All exhibitions</a><h1>Exhibition stall<br><em>costs in India.</em></h1><div><p>Two stalls with the same floor area can cost different amounts. First compare the build, materials and services each supplier has included.</p>${cta("Request a quote","#planner")}</div></section>
  <section class="wrap local-grid"><div><img src="${gallery[0].photo}" alt="${gallery[0].alt}"><small>Illustrative stall design</small></div>
@@ -39,7 +44,7 @@ page("exhibitions/stall-cost-guide","Exhibition Stall Costs in India | Compare F
  <section class="wrap local-grid">
  <div><img src="${photo}" alt="VarahaCraft exhibition stall concept"><small>Illustrative 3D stall design</small></div>
  <div>${label("Venue planning")}<h2>${venue}</h2><p>${tip}</p>${link?`<a class="textlink" rel="noopener noreferrer" target="_blank" href="${link}">Venue information</a>`:""}
- <h3>${example}</h3><p>${layout}</p><h3>What to send us</h3><p>${request}</p></div></section>`+planner(id)+citylinks,{cover:photo,exhibition:true,city:id});
+ <h3>${example}</h3><p>${layout}</p><h3>What to send us</h3><p>${request}</p>${id==='delhi-ncr'?`<h3>Delhi, Noida and Greater Noida</h3><p>For Bharat Mandapam at Pragati Maidan or Yashobhoomi in Dwarka, mark the hall entrance and aisle direction on your plan so the fascia faces approaching visitors. For India Expo Mart in Greater Noida, send the loading slot and dimensions of the largest product. If dispatching from Noida, include the pickup address and packing size in your brief.</p>`:''}</div></section>`+planner(id)+citylinks,{cover:photo,exhibition:true,city:id});
  }
  const model=`<figure class="model" data-pavilion>
   <div class="model-view" data-spin aria-label="Rotate the VarahaCraft exhibition stall" aria-description="Drag or use the arrow keys to turn the model. Home returns to the front.">
@@ -53,6 +58,6 @@ page("exhibitions/stall-cost-guide","Exhibition Stall Costs in India | Compare F
    <button type="button" data-front>Front view</button>
   </figcaption>
  </figure>`;
- return `<section id="exhibition-stalls" class="wrap expo-feature block-space">${theme.stall360?model:`<a href="/exhibitions/"><img loading="lazy" src="${gallery[0].photo}" alt="${gallery[0].alt}"></a>`}<div>${label("Exhibitions")}<h2>From 3D design to <em>show floor.</em></h2><p>Exhibition stall design, fabrication and branding across ${locations.map(l=>l.name).join(", ").replace(/, ([^,]+)$/," and $1")}.</p><a href="/exhibitions/" class="btn outline">Explore stalls ${icon("grid",16)}</a>${theme.stall360?'<span class="model-hint">'+icon('rotate',20)+'360° concept · Drag to rotate</span>':''}</div></section>`;
+ return `<section id="exhibition-stalls" class="wrap expo-feature block-space">${theme.stall360?model:`<a href="/exhibitions/"><img loading="lazy" src="${gallery[0].photo}" alt="${gallery[0].alt}"></a>`}<div>${label("Exhibitions")}<h2>From 3D design to <em>show floor.</em></h2><p>Exhibition stall design, fabrication and branding across ${locations.map(l=>l.name).join(", ").replace(/, ([^,]+)$/," and $1")}.</p><div class="plan-send">${cta('Plan my stall','/exhibitions/#planner')}<a href="/exhibitions/" class="textlink">Explore stalls ${icon("grid",16)}</a></div>${theme.stall360?'<span class="model-hint">'+icon('rotate',20)+'360° concept · Drag to rotate</span>':''}</div></section>`;
 }
 export {exhibitions};

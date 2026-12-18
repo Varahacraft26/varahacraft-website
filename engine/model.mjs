@@ -101,6 +101,10 @@ function upgrade(s){
  s.studio.guideIntro??='Welcome to '+s.studio.name+'!';
  s.theme.guideRoam??=true;
  s.theme.stall360??=true;
+ s.theme.stallReveal??=true;
+ s.theme.planner3D??=true;
+ s.studio.showEvents??=true;
+ s.studio.showConcept??=true;
  s.theme.stallAutoplay??=true;
  s.theme.stallSeconds??=26;
  s.theme.pageMotion??=true;
@@ -157,7 +161,7 @@ function validate(s){
   if(depth>7||["__proto__","prototype","constructor"].includes(key))fail("Unsupported content structure.");
   if(typeof x==="string"){
    if(x.length>32000)fail("Split long text into smaller blocks.");
-   if(["href","link","photo","logo","asset","movie","poster","favicon","heroImage","heroVideo","texture","rings","video","instagram","cover"].includes(key)&&!safeURL(x))fail(`Use a valid URL starting with / or https:// for ${key}.`);
+   if(["href","link","photo","logo","asset","movie","poster","favicon","heroImage","heroVideo","texture","rings","video","instagram","cover","builtPhoto","clientLogo"].includes(key)&&!safeURL(x))fail(`Use a valid URL starting with / or https:// for ${key}.`);
    if(["position","focus"].includes(key)&&!/^[a-z0-9. %()-]*$/i.test(x))fail("Please use a position such as center or 50% 40%.");
    if(["id","category","service","ref"].includes(key)&&x!==""&&!slug(x))fail("Use lowercase words with hyphens in IDs.");
   }else if(x&&typeof x==="object"){for(const [k,v] of Object.entries(x))scan(v,k,depth+1)}
@@ -208,7 +212,7 @@ function validate(s){
  if([s.studio.guideEnabled,s.studio.guideGreet,s.theme.guideRoam,s.theme.reveals,s.theme.cardDepth,s.theme.guideMotion].some(v=>typeof v!=='boolean'))fail("Check the effect and assistant settings.");
  if(!Array.isArray(s.guideAnswers)||s.guideAnswers.length>40)fail("Add up to 40 assistant answers.");
  for(const item of s.guideAnswers){required(item,'question','answer');if(item.question.length>140||item.answer.length>700||(item.keywords||'').length>250)fail("Keep questions under 140 characters, keywords under 250 and answers under 700.");}
- if([s.theme.stall360,s.theme.stallAutoplay,s.theme.pageMotion].some(v=>typeof v!=='boolean')||!Number.isFinite(s.theme.stallSeconds)||s.theme.stallSeconds<10||s.theme.stallSeconds>90)fail('Set a valid motion option and a 10 to 90 second rotation.');
+ if([s.studio.showConcept,s.studio.showEvents,s.theme.planner3D,s.theme.stallReveal,s.theme.stall360,s.theme.stallAutoplay,s.theme.pageMotion].some(v=>typeof v!=='boolean')||!Number.isFinite(s.theme.stallSeconds)||s.theme.stallSeconds<10||s.theme.stallSeconds>90)fail('Set a valid motion option and a 10 to 90 second rotation.');
  if(!Number.isFinite(s.theme.ribbonSeconds)||s.theme.ribbonSeconds<12||s.theme.ribbonSeconds>90||typeof s.theme.ribbonMotion!=='boolean')fail("Check the ribbon controls.");
  if(new Set(s.home.map(v=>v.name)).size!==s.home.length)fail("Each homepage section can appear once.");
  if(!s.gallery.length||!s.locations.length||!s.menu.length)fail("Keep at least one gallery view, service area and menu item.");
