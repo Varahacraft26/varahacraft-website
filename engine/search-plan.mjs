@@ -2,6 +2,12 @@
 export const mapsListing = 'https://www.google.com/maps/place/VarahaCraft/@20.7353384,72.0886509,5z/data=!3m1!4b1!4m6!3m5!1s0x65993fee51e29b05:0xfe4ec711355b70e8!8m2!3d21.0680074!4d82.7525294!16s%2Fg%2F11z7km_rml?entry=ttu&g_ep=EgoyMDI2MTIwOS4wIKXMDSoASAFQAw%3D%3D';
 export function keywordPlan(){
  const byPage={
+ '/exhibitions/noida/':'custom exhibition booth designer Noida|Noida trade show booth fabrication|shell scheme graphics Noida',
+ '/exhibitions/greater-noida/':'custom exhibition stalls Greater Noida|Greater Noida exhibition stand contractor|island booth design Greater Noida',
+ '/exhibitions/bharat-mandapam/':'Pragati Maidan inline booth layout|Bharat Mandapam graphics installation',
+ '/exhibitions/yashobhoomi/':'Yashobhoomi meeting stand design|Dwarka two side open exhibition booth',
+ '/exhibitions/india-expo-mart/':'India Expo Mart equipment stall installation|IEML exhibition logistics checklist',
+ '/exhibitions/biec/':'BIEC machine demonstration stall|Bangalore trade show stand layout',
  '/':'VarahaCraft Delhi NCR|creative design studio Delhi NCR|advertising agency Delhi NCR|branding and digital design studio India|3D advertising and exhibition design agency',
  '/exhibitions/':'exhibition stall design and fabrication in India|exhibition stall design company in India|custom exhibition stall fabricators|trade show booth design India|exhibition stand contractor India|turnkey exhibition stalls|3D exhibition stall designer|exhibition booth branding and installation|custom pavilion design|exhibition stall graphics printing|fabrication from approved 3D design|two side open exhibition stall design|modular vs custom exhibition stall',
  '/exhibitions/delhi-ncr/':'exhibition stall design and fabrication in Delhi NCR|exhibition stall fabricator in Delhi|exhibition stall designer in Noida|stall fabrication in Greater Noida|India Expo Mart stall contractor|exhibition stall design Gurugram|exhibition branding Delhi NCR|custom booth design New Delhi|exhibition stall kaise banwaye Delhi',

@@ -34,6 +34,15 @@ async function visitor(req,repo,path){
  if(path==='/api/visit'&&req.method==='POST'){
   if(/bot\b|crawler|spider|headless/i.test(req.headers.get('user-agent')||''))return json({});
   const v=await safeJSON(req,2048).catch(()=>null);
+  if(v?.type==='timings'&&validPath(v.path)&&typeof v.mobile==='boolean'){
+   const rows=[];
+   for(const [metric,limit] of [['lcp',2500],['cls',.1],['latency',200]]){
+    const value=v.vitals?.[metric];
+    if(Number.isFinite(value)&&value>=0)rows.push(['timing', (v.mobile?'Mobile':'Desktop')+' · '+metric.toUpperCase()+' · '+(value<=limit?'within target':'slow')]);
+   }
+   if(!rows.length)return fail('Missing timings.');
+   await repo.countVisits(dateKey(),rows);return json({ok:true});
+  }
   if(!validPath(v?.path)||!['view','whatsapp','optin'].includes(v.type))return fail('Invalid event.');
   const rows=[[v.type,v.type==='optin'?'browser':v.path]];
   if(v.type==='view'&&v.entry===true)rows.push(['entry',sources.includes(v.source)?v.source:'Other']);

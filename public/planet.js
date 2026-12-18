@@ -234,7 +234,7 @@ halo.addColorStop(0,'#fffce8');halo.addColorStop(.18,'#ffdd9d');halo.addColorSto
 m.fillStyle=halo;m.fillRect(0,0,32,32);
 let seed=8736;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-const dust=Array.from({length:Math.min(prefs.particles,limited?360:1150)},()=>{
+const dust=Array.from({length:Math.min(prefs.particles,compact?220:limited?360:1150)},()=>{
   const radius=1.065+rand()*.64+rand()**6*.39;
   return {radius,clock:TAU*rand(),rate:1/Math.pow(radius,1.5),
     y:(rand()-.5)*(.075+.6*rand()**3),scale:.0019+.0072*rand()**6+.0022*rand()};
@@ -255,7 +255,7 @@ function particles(){
 }
 function resize(){
   diameter=world.offsetWidth;
-  const pixels=diameter*Math.min(window.devicePixelRatio||1,limited?1.35:1.6);
+  const pixels=diameter*Math.min(window.devicePixelRatio||1,compact?1.17:limited?1.35:1.6);
   sky.width=clamp(Math.round(pixels*2.5),460,limited?950:1430);sky.height=Math.round(sky.width*.7);
   if(compare){mesh.width=sky.width;mesh.height=sky.height;}
   renderer?.resize(pixels);

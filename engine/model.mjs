@@ -1,3 +1,4 @@
+import {districts,venues} from './venues.mjs';
 import {keywordPlan,googleLink,mapsListing} from './search-plan.mjs';
 import {presets} from './motion.mjs';
 import {servicePath} from './services.mjs';
@@ -87,6 +88,13 @@ function upgrade(s){
  }
  s.studio.reviewUrl??='';
  s.keywordPlan??=keywordPlan();
+ if(!s.ncrGuides){
+  for(const city of districts)if(!s.locations.some(v=>v.id===city.id))s.locations.push({...city});
+  const terms=keywordPlan();
+  for(const [key,value] of Object.entries(terms))if(/noida|mandapam|yashobhoomi|india-expo-mart|biec/.test(key))s.keywordPlan[key]??=value;
+  s.ncrGuides=true;
+ }
+ s.studio.aiGuide??=true;
  if(!s.portfolioVersion){
   const old=s.projects.find(p=>p.id==='expo-maker'&&p.title==='The Expo Maker'&&p.asset==='/assets/site-expomaker.webp');
   if(old)removeProject(s,old.id);
@@ -204,7 +212,7 @@ function validate(s){
    ids.add(item.id);
   }
  }
- if(s.locations.some(v=>v.id==='stall-cost-guide'))fail('Use another URL name. The quote guide already uses this one.');
+ if(s.locations.some(v=>v.id==='stall-cost-guide'||venues.some(([id])=>v.id===id)))fail('Use another URL name. The quote guide already uses this one.');
  if(new Set(s.services.map(v=>servicePath(v.id))).size!==s.services.length)fail('Two services use the same URL. Choose a different service ID.');
  required(s.studio,"guideName","guideWelcome","guideIntro");
  if(s.studio.guideIntro.length>90)fail("Keep the welcome heading under 91 characters.");
@@ -212,7 +220,7 @@ function validate(s){
  if([s.studio.guideEnabled,s.studio.guideGreet,s.theme.guideRoam,s.theme.reveals,s.theme.cardDepth,s.theme.guideMotion].some(v=>typeof v!=='boolean'))fail("Check the effect and assistant settings.");
  if(!Array.isArray(s.guideAnswers)||s.guideAnswers.length>40)fail("Add up to 40 assistant answers.");
  for(const item of s.guideAnswers){required(item,'question','answer');if(item.question.length>140||item.answer.length>700||(item.keywords||'').length>250)fail("Keep questions under 140 characters, keywords under 250 and answers under 700.");}
- if([s.studio.showConcept,s.studio.showEvents,s.theme.planner3D,s.theme.stallReveal,s.theme.stall360,s.theme.stallAutoplay,s.theme.pageMotion].some(v=>typeof v!=='boolean')||!Number.isFinite(s.theme.stallSeconds)||s.theme.stallSeconds<10||s.theme.stallSeconds>90)fail('Set a valid motion option and a 10 to 90 second rotation.');
+ if([s.studio.aiGuide,s.studio.showConcept,s.studio.showEvents,s.theme.planner3D,s.theme.stallReveal,s.theme.stall360,s.theme.stallAutoplay,s.theme.pageMotion].some(v=>typeof v!=='boolean')||!Number.isFinite(s.theme.stallSeconds)||s.theme.stallSeconds<10||s.theme.stallSeconds>90)fail('Set a valid motion option and a 10 to 90 second rotation.');
  if(!Number.isFinite(s.theme.ribbonSeconds)||s.theme.ribbonSeconds<12||s.theme.ribbonSeconds>90||typeof s.theme.ribbonMotion!=='boolean')fail("Check the ribbon controls.");
  if(new Set(s.home.map(v=>v.name)).size!==s.home.length)fail("Each homepage section can appear once.");
  if(!s.gallery.length||!s.locations.length||!s.menu.length)fail("Keep at least one gallery view, service area and menu item.");

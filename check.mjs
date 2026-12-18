@@ -14,7 +14,29 @@ async function tests(){
  const {state,pages}=cms;
  const map=await (await read('/sitemap.xml')).text();
  const paths=pages.map(p=>p.path);
- assert.equal(paths.length,33);
+ assert.equal(paths.length,39);
+ const {ideas}=await import('./engine/ideas.mjs');
+ let calls=0;
+ const mock=async (url,opt)=>{
+  calls++;
+  assert.equal(url,'https://ai-gateway.vercel.sh/v1/chat/completions');
+  assert(!opt.body.includes('keywordPlan'));
+  return Response.json({choices:[{message:{content:'Keep the entrance clear.'}}]});
+ };
+ assert.equal(await ideas('Plan my corner stall',state,'test',mock),'Keep the entrance clear.');
+ assert.equal(await ideas('Contact 1234567890',state,'test',mock),null);
+ assert.equal(await ideas('Hello',{...state,studio:{...state.studio,aiGuide:false}},'test',mock),null);
+ assert.equal(calls,1);
+ assert.equal((await handler(make('/api/design-ideas/',{method:'POST'}),owner)).status,403);
+ assert((await (await read('/api/phone-preview/?width=360&page=planner')).text()).includes('width="360"'));
+ const timing=[];
+ await handler(make('/api/visit/',{method:'POST',headers:{'x-vc-form':'1'},body:JSON.stringify({path:'/',type:'timings',mobile:true,vitals:{lcp:2200,cls:.11,latency:180}})}),{countVisits:(day,rows)=>timing.push(...rows)});
+ assert.equal(timing.length,3);
+ assert.equal(timing[1][1],'Mobile · CLS · slow');
+ for(const slug of ['noida','greater-noida','biec','bharat-mandapam','yashobhoomi','india-expo-mart']){
+  const html=await (await read('/exhibitions/'+slug+'/')).text();
+  assert(html.includes('name="layout"')&&html.includes('Machine demonstration'));
+ }
  {
  const plan=state.keywordPlan;
  assert.equal(state.studio.reviewUrl,'https://g.page/r/CehwWzURx07-EBM/review');
@@ -23,8 +45,8 @@ async function tests(){
  disabledLink.studio.reviewUrl='';
  const disabledHtml=await (await submit('preview',{state:disabledLink,path:'/contact/'})).json();
  assert(disabledHtml.html&&!disabledHtml.html.includes(state.studio.reviewUrl));
- assert.equal(Object.keys(plan).length,14);
- assert.equal(new Set(Object.values(plan).join('\n').split('\n')).size,118);
+ assert.equal(Object.keys(plan).length,20);
+ assert.equal(new Set(Object.values(plan).join('\n').split('\n')).size,132);
  for(const path of Object.keys(plan))assert(paths.includes(path),path);
  const test=structuredClone(state);
  const linkedin='https://www.linkedin.com/company/varahacraft/';
@@ -116,7 +138,7 @@ async function tests(){
  for(const token of ['vc-ribbon','About Us','/about-us/','Print &amp; installation','vc-facts','vc-play','id="process"','id="brief-form"','id="client-files" multiple','name="phone"','/brief.js','/services/print-and-installation/'])assert(originalHome.includes(token),token);
  assert.equal(state.services.length,8);
  assert.equal(state.projects.length,14);
-assert.equal(new Set(pages.map(v=>v.effect)).size,33);
+assert.equal(new Set(pages.map(v=>v.effect)).size,39);
  assert(originalHome.includes('id="exhibition-stalls"')&&originalHome.includes('data-pavilion')&&originalHome.includes('src="/assets/pavilion.png"'));
  assert(existsSync('public/assets/pavilion-art.webp'));
  assert(originalHome.includes('Request a quote'));
@@ -229,7 +251,7 @@ const navigation=makeGuide(guideInfo,'/');
  const testDoc=structuredClone(state);
  const configRepo={...owner,latest:()=>({revision:1,status:'published',document:JSON.stringify(testDoc)})};
  const publicPaths=paths.filter(p=>/^\/(?:$|about-us\/|contact\/|exhibitions\/|services\/)/.test(p));
- assert.equal(publicPaths.length,17);
+ assert.equal(publicPaths.length,23);
  for(const agent of ['OAI-SearchBot','PerplexityBot','Claude-SearchBot']){
   const get=p=>make(p,{headers:{'user-agent':'Mozilla/5.0 (compatible; '+agent+'/1.0)'}});
   assert(group(rules,agent).includes('Allow: /services/'));
@@ -254,7 +276,7 @@ const navigation=makeGuide(guideInfo,'/');
  for(const agent of ['GPTBot','ClaudeBot','CCBot'])assert.equal(gate(make('/services/',{headers:{'user-agent':agent}})).status,403);
  const qna=await (await read('/about-us/')).text();
  for(const text of ['id="questions"','What does VarahaCraft do?',...state.locations.map(c=>c.name)])assert(qna.includes(text));
- console.log('AI search access checked on 17 production pages for each search crawler. Review, disabled, media and private routes excluded.');
+ console.log('AI search access checked on 23 production pages for each search crawler. Review, disabled, media and private routes excluded.');
  const links=new Map();
  assert(paths.includes('/exhibitions/bengaluru/'));
  assert((await (await read('/contact/')).text()).includes('id="client-files" multiple'));

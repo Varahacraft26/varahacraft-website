@@ -5,7 +5,7 @@
  const fields=form.elements, plot=document.querySelector('.layout-card .plot'), title=document.getElementById('layout-size');
  const swap=document.getElementById('layout-switch'),note=document.getElementById('layout-note'),wa=document.getElementById('plan-wa');
  const url=wa.href,params=new URLSearchParams(location.search);
- for(const key of ['width','depth','sides','city','event']){
+ for(const key of ['width','depth','sides','city','event','layout']){
   const field=fields.namedItem(key),v=params.get(key);
   if(!v)continue;
   const old=field.value;field.value=v.slice(0,120);
@@ -19,7 +19,7 @@
  if(enabled){plot.append(canvas);swap.hidden=false}
  const areaText=note.textContent;
  // Orthographic projection. Floor dimensions share one scale. The walls illustrate enclosure only.
- function paint(w,d,n){
+ function paint(w,d,n,layout){
   const c=ctx,k=Math.min(375/(w+.65*d),176/(.29*w+.55*d)),W=w*k,D=d*k,H=Math.min(112,Math.max(55,2.9*k));
   const origin=240-(W-.65*D)/2,top=150+(H-.29*W-.55*D)/2;
   const pt=(x,y,z)=>[origin+x-.65*y,top+.29*x+.55*y-z];
@@ -48,7 +48,19 @@
   }
   if(n<3)box(0,0,0,t,D,H,'#b79560','#304960',gold);
   if(n===4)box(.37*W,.38*D,0,.26*W,.24*D,H,'#1a3144','#39536e',gold);
-  if(Math.min(w,d)>=2){
+  if(Math.min(w,d)>=2&&layout!==3){
+   if(layout===1){
+    for(const x of [.1,.4,.7]){
+     const depth=n===4?.72:.42;
+     box(x*W,depth*D,0,.16*W,.16*D,H*.28,navy,'#325276',gold);
+     box((x+.035)*W,(depth+.035)*D,H*.28,.09*W,.09*D,H*.14,'#d8b378','#a48160','#fff0ca');
+    }
+   }else if(layout===2){
+    const y=n===4?.68:.33;
+    box(.17*W,y*D,0,.63*W,.26*D,H*.31,'#2c4759','#12232c',gold);
+    box(.22*W,(y+.02)*D,H*.31,.24*W,.2*D,H*.23,'#90afbc',navy,'#d6e0de');
+    box(.52*W,(y+.06)*D,H*.31,.17*W,.1*D,H*.09,gold,'#c08750','#fff5dc');
+   }else{
    const u=Math.min(k,58);
    box(W*.56,D*.70,0,W*.29,D*.16,u*.94,navy,'#415769','#fff1ce');
    box(W*.56,D*.70,u*.13,W*.29,D*.17,2,gold,gold,gold);
@@ -56,6 +68,7 @@
     box(.21*W,.42*D,0,.18*W,.21*D,u*.68,'#857461','#ac9780','#fff8ed');
     for(const y of [.25,.68])box(W*.255,D*y,0,W*.09,D*.12,u*.5,navy,'#3d5168','#f4e6d2');
    }
+  }
   }
   if(n===1)box(W-t,0,0,t,D,H,'#ad8850','#243e53',gold);
   for(const [a,b] of [[[0,D,1],[W,D,1]],...n>=2?[[[W,0,1],[W,D,1]]]:[],...n>=3?[[[0,0,1],[0,D,1]]]:[],...n===4?[[[0,0,1],[W,0,1]]]:[]])poly([a,b],null,gold,3);
@@ -73,9 +86,10 @@
   plot.classList.toggle('is-model',model);
   note.textContent=model?'Illustrative layout · Gold floor edges are open. Furniture is indicative.':areaText;
   swap.textContent=model?'Floor plan':'3D layout';
-  if(model&&valid)paint(w,d,n);
+  if(model&&valid&&Math.min(w,d)<2)note.textContent='Small plot · Only the enclosure is shown. Confirm equipment clearances with the studio.';
+  if(model&&valid)paint(w,d,n,fields.layout.selectedIndex);
   wa.hidden=!valid;
-  if(valid)wa.href=url+'?text='+encodeURIComponent(['Hello, please quote for an exhibition stall.',city.value,scope.value,title.textContent,sides.selectedOptions[0].text+' open',fields.namedItem('event').value.trim()].filter(Boolean).join('\n'));
+  if(valid)wa.href=url+'?text='+encodeURIComponent(['Hello, please quote for an exhibition stall.',city.value,scope.value,fields.layout.value,title.textContent,n+' open side(s)',fields.namedItem('event').value.trim()].filter(Boolean).join('\n'));
  }
  swap.onclick=()=>{model=!model;update()};
  form.addEventListener('input',update);form.addEventListener('change',update);

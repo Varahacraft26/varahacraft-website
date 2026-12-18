@@ -32,7 +32,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   if(/show ?reel/.test(q))return go(['Showreel','/work/studio-showreel/']);
   if(/\b(portfolio|projects?|work|samples?|examples?|kaam|kam)\b|पोर्टफोलियो|काम दिखा/.test(q)&&!/(start a project|quote|enquiry|contact|exhib|stall|booth|process)/.test(q))return go(directory[2]);
   if(/cost guide|price guide|compare quotes/.test(q))return go(['Stall cost guide','/exhibitions/stall-cost-guide/']);
-  const town=locations.find(c=>matches(q,c.name)||cityAlias[c.id]?.test(q));
+  const town=locations.filter(c=>matches(q,c.name)).sort((a,b)=>b.name.length-a.name.length)[0]||locations.find(c=>cityAlias[c.id]?.test(q));
   const selected=services.find(s=>s.id==='exhibition'&&aliases.exhibition.test(q))||services.find(s=>matches(q,s.short)||matches(q,s.name))||byId(Object.keys(aliases).find(k=>aliases[k].test(q)));
   if(/contact|enquir|inquir|quote|quotation|start a project|brief|\bform\b|get in touch|संपर्क/.test(q)){
    const params=new URLSearchParams();
@@ -84,7 +84,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   if(/\bhow (?:do you |does (?:it|this) |you )?work\b|process|kaise kaam|प्रक्रिया/.test(q))return reply(say('We agree on your brief, share the design for review, produce the approved work, then deliver the files or install the stall.','Pehle brief aur design final karte hain. Approval ke baad production, phir files ki delivery ya stall installation hota hai.'),[['Our process','/studio/#process'],talk]);
   const project=projects.find(p=>matches(q,p.title));
   if(project)return reply(`${project.title} · ${project.type}`,[['View project','/work/'+project.id+'/'],['Request similar work','/contact/?project='+project.id]]);
-  const town=locations.find(c=>matches(q,c.name)||cityAlias[c.id]?.test(q));
+  const town=locations.filter(c=>matches(q,c.name)).sort((a,b)=>b.name.length-a.name.length)[0]||locations.find(c=>cityAlias[c.id]?.test(q));
   const dims=q.match(/(?:^|\s)(\d{1,3}(?:\.\d+)?)\s*(?:m|ft|feet|metres?|meters?)?\s*(?:x|by)\s*(\d{1,3}(?:\.\d+)?)/);
   const open=q.match(/\b([1-4])\s*(?:open )?sides?\b/)||(size&&q.match(/^([1-4])(?: open)?$/));
   const fee=/how much|price|pric[in]+g|rate\b|cost|budget|charg|quote|quotation|estimate|package|kitn|paisa|kharcha|कितन|कीमत|खर्च|दाम/.test(q);
@@ -171,7 +171,41 @@ if(typeof document!=='undefined'){
     button.type='button';button.onclick=()=>ask(item);choices.append(button);
    }
   };
+  const ai=panel.querySelector('#bot-ai');
+  let aiMode=false,lastQuestion='';
+  function mode(on){
+   aiMode=on;lastQuestion='';
+   if(ai){ai.setAttribute('aria-pressed',String(on));ai.textContent=on?'Exit AI':'Ask AI'}
+   input.placeholder=on?'Ask for a design idea':'Ask or type “Open our work”';
+  }
+  if(ai)ai.onclick=()=>{
+   mode(!aiMode);
+   log.append(el('div','bot-reply',aiMode?'AI design mode. Sending a question shares it and your previous AI question with Vercel and NVIDIA. Leave out personal details. For a quote or page directions, exit AI.':'Back to the studio guide.'));
+   showOptions(aiMode?['How can I display lighting in a 6 × 4 m corner booth?','UGC ad ke liye ek idea do']:guide.basic);
+   stream.scrollTop=stream.scrollHeight;input.focus();
+  };
+  async function brainstorm(text){
+   const reply=el('div','bot-reply','Thinking…');
+   log.append(el('div','bot-user',text),reply);input.value='';stream.scrollTop=stream.scrollHeight;
+   if(/@|https?:|www\.|(?:\d[\s.()+-]*){7}|password|passcode|\botp\b|aadhaar/i.test(text)){
+    reply.textContent='Remove contact details, links or private information first.';return;
+   }
+   const question=lastQuestion&&text.length<230?'Previous question: '+lastQuestion.slice(0,115)+'\nNew question: '+text:text;
+   try{
+    const r=await fetch('/api/design-ideas/',{method:'POST',headers:{'Content-Type':'application/json','x-vc-form':'1'},body:JSON.stringify({question,consent:true}),signal:AbortSignal.timeout(18000)});
+    const data=await r.json();
+    if(!data.answer)throw Error();
+    reply.textContent='AI · '+data.answer;
+    if(reply.isConnected&&aiMode)lastQuestion=text;
+   }catch{
+    reply.textContent='AI is unavailable. Studio guide · '+guide.answer(text).text;
+   }
+   const actions=el('div','bot-actions',''),link=el('a','','Request a quote');
+   link.href='/contact/';actions.append(link);reply.append(actions);
+   if(reply.isConnected)stream.scrollTop=reply.offsetTop-16;
+  }
   const start=()=>{
+   mode(false);
    guide=getGuide();input.value='';
    while(log.childElementCount>1)log.lastElementChild.remove();
    showOptions(guide.basic.concat(info.custom.slice(0,3).map(i=>i.question)));
@@ -179,6 +213,8 @@ if(typeof document!=='undefined'){
   };
   function ask(text){
    if(!text.trim())return;
+   if(text==='Find a page')mode(false);
+   if(aiMode)return brainstorm(text);
    const msg=el('div','bot-user',text),res=guide.answer(text);
    if(res.navigate){
     const url=new URL(res.navigate,location.origin);

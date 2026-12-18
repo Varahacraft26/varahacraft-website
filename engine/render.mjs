@@ -93,14 +93,15 @@ const content=`<!doctype html>
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
  <link rel="preload" href="/assets/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin>
  ${(home&&theme.mode==='3D planet'||current==='studio')?'<link rel="preload" as="image" href="'+theme.heroImage+'" '+(theme.heroImage==='/assets/orbit.webp'?'imagesrcset="/assets/orbit-s.webp 960w, /assets/orbit-m.webp 1580w, /assets/orbit.webp 2500w" imagesizes="(max-width:760px) 92vw, 80vw"':'')+' fetchpriority="high">':''}
- <link rel="stylesheet" href="/studio.css?v=studio15">
- <script src="/studio.js?v=studio15" defer></script>
- ${body.includes('id="stall-form"')?'<script src="/layout.js" defer></script>':''}
+ ${theme.pageMotion&&theme.transitions&&meta.effect!=="Off"?'<style>@view-transition{navigation:auto}@media(prefers-reduced-motion:no-preference){::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}}@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none!important}}</style>':""}
+ <link rel="stylesheet" href="/studio.css?v=studio16">
+ <script src="/studio.js?v=studio16" defer></script>
+ ${body.includes('id="stall-form"')?'<script src="/layout.js?v=16" defer></script>':''}
  ${theme.pageMotion&&meta.effect!=='Off'&&theme.transitions?'<script src="/effects.js" defer></script>':''}
  ${home&&body.includes('data-pavilion')?'<script src="/pavilion.js" defer></script>':''}
- ${studio.guideEnabled?'<script src="/orbit.js" defer></script>':''}
+ ${studio.guideEnabled?'<script src="/orbit.js?v=16" defer></script>':''}
  ${home||current==='studio'?'<script src="/planet.js" defer></script>':''}
- ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js" defer></script>':''}
+ ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js?v=16" defer></script>':''}
 </head>
 <body data-effect="${theme.pageMotion?meta.effect:'Off'}" class="${studio.markPreviews!==false?'watermarked ':''}${home?'home':'inner'} ${current||'index'}${options.project?' project':''}">
  ${output}
@@ -142,12 +143,26 @@ const hero=`<section class="hero" aria-labelledby="intro-title">
   ${theme.mode==="3D planet"?'<div class="planet-controls">'+drag+'<span class="control-line"></span>'+motionControl()+'</div>':theme.mode==="Video"?motionControl():""}
  </div>
 </section>`;
+const proof=projects.filter(p=>p.builtPhoto&&p.service==='exhibition');
+const badges=projects.filter(p=>p.clientLogo);
+const references=`${badges.length?`<nav class="vc-logos" aria-label="Client projects">${badges.map(p=>`<a href="/work/${p.id}/"><img loading="lazy" src="${p.clientLogo}" alt="${p.title}"></a>`).join('')}</nav>`:''}
+${proof.length?`<section class="vc-recent">${label('Exhibition installations')}${workGrid(proof.slice(0,4))}</section>`:''}
+${studio.mapsUrl?`<div class="review-links">${linkTo(studio.mapsUrl,'View Google reviews ↗','textlink')}${studio.reviewUrl?linkTo(studio.reviewUrl,'Leave a Google review ↗','textlink'):''}</div>`:''}`;
 const selected=`<section class="work-feature wrap section" >
  <div class="section-head"><div>${label('Selected work')}<h2>Recent pulls<br>into <em>orbit.</em></h2><p>Explore product films, brand identities, motion graphics and websites from the studio.</p></div>
  <a class="btn outline" href="/work/">${icon('grid',16)} All projects</a></div>
- ${workGrid(projects.slice(0,4))}</section>`;
+ ${workGrid(projects.slice(0,4))}${references}</section>`;
+const marks={
+ brand:'M12 2 22 12 12 22 2 12Z M12 7 17 12 12 17 7 12Z',
+ graphics:'M4 20 6 14 17 3 21 7 10 18Z M14 6 18 10 M6 14 10 18',
+ web:'M2 4H22V20H2Z M2 9H22 M6 6.5H7 M10 6.5H11 M7 12V17 M11 12H18',
+ cgi:'M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7 M12 12V22',
+ motion:'M8 3 22 12 8 21Z M2 8H5 M1 12H5 M2 16H5',
+ print:'M6 8V3H18V8 M6 17H2V8H22V17H18 M6 13H18V22H6Z M9 17H15',
+ exhibition:'M2 21H22 M4 21V8H20V21 M2 8V3H22V8Z M8 21V15H16V21',
+ ugc:'M5 2H19V22H5Z M10 7 15 11 10 15Z M11 19H13'};
 function serviceList(full){
-  return `<div class="services-list">${services.map((s,i)=>`<details name="services" id="${s.id}"${i===0&&full?' open':''}><summary>${full?'':`<small aria-hidden="true">/ ${String(i+1).padStart(2,'0')}</small>`}<span>${s.name}</span>${icon('plus',26)}</summary><div class="expanded"><p>${s.summary}</p>
+  return `<div class="services-list">${services.map((s,i)=>`<details name="services" id="${s.id}"${i===0&&full?' open':''}><summary>${full?'':`<small aria-hidden="true">/ ${String(i+1).padStart(2,'0')}</small>`}<span class="svc-name"><svg class="svc-glyph" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="${Object.hasOwn(marks,s.id)?marks[s.id]:marks.brand}"/></svg>${s.name}</span>${icon('plus',26)}</summary><div class="expanded"><p>${s.summary}</p>
     ${s.skills?`<div class="vc-skills">${s.skills.split(',').map(v=>`<span>${v.trim()}</span>`).join('')}</div>`:''}
     <div class="deliverables"><strong>What you get</strong><p>${s.output}</p></div><div class="inline-links">
      <a class="textlink" href="/contact/?service=${s.id}">Start a brief</a><a class="textlink subtle" href="${servicePath(s.id)}">${s.id==='exhibition'?'Plan a stall':'Explore service'}</a>
@@ -175,6 +190,7 @@ for (let [k,p] of projects.entries()){
   <article class="case">
    <div class="case-text">${p.clientLogo?`<img class="client-logo" src="${p.clientLogo}" alt="${flat(p.title)} logo">`:''}${label(flat(p.type))}<h1>${flat(p.title)}<em>.</em></h1><p>${p.detail}</p>
    <dl><dt>Scope</dt><dd>${flat(p.craft)}</dd><dt>Format</dt><dd>${p.format}</dd></dl>
+   ${[['Challenge',p.challenge],['Approach',p.approach],['Outcome',p.outcome]].filter(([,v])=>v).map(([title,body])=>`<div class="case-note"><h3>${title}</h3><p>${body}</p></div>`).join('')}
    <div class="case-actions"><a class="btn gold" href="/contact/?project=${p.id}">Plan a similar project</a>
    <a class="textlink" href="${servicePath(p.service)}">${services.find(v=>v.id===p.service)?.short||"Service details"}</a>
    ${p.link?linkTo(p.link,'Visit live site','textlink'):''}</div>

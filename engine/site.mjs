@@ -1,9 +1,10 @@
+import {ideas} from './ideas.mjs';
 import {answerBot,refuse,crawlRules,safeJSON} from './security.mjs';
 import {visitor,office} from './visitors.mjs';
 import {initial,validate,upgrade,removeProject} from './model.mjs';
 import {render} from './render.mjs';
 import {sitemap} from './editorial.mjs';
-const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css?v=work12"><script defer src="/admin.js?v=work12"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
+const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css?v=studio16"><script defer src="/admin.js?v=studio16"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
 const filetypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif","image/gif":"gif","video/mp4":"mp4","video/webm":"webm"};
 const locked={"X-Robots-Tag":"noindex, nofollow","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>Response.json(data,{status,headers:locked});
@@ -34,6 +35,18 @@ async function handler(req,repo){
  const url=new URL(req.url);
  const path=url.pathname.replace(/\/+$/,'')||'/';
  const read=["GET","HEAD"].includes(req.method);
+ if(path==='/api/design-ideas'){
+  if(req.method!=='POST'||req.headers.get('x-vc-form')!=='1'||req.headers.get('sec-fetch-site')!=='same-origin'||!req.headers.get('origin')||new URL(req.headers.get('origin')).host!==(req.headers.get('host')||url.host))return bad('Use the website assistant.',403);
+  const data=await safeJSON(req,2048).catch(()=>null);
+  if(!data||data.consent!==true)return bad('Choose AI assistance first.');
+  const {state}=await latest(repo,true);
+  return json({answer:await ideas(data.question,state,process.env.VERCEL_OIDC_TOKEN)});
+ }
+ if(read&&path==='/api/phone-preview'){
+  const size=['360','390','430'].includes(url.searchParams.get('width'))?url.searchParams.get('width'):'390';
+  const target={__proto__:null,home:'/',planner:'/exhibitions/#planner',work:'/work/#stall-concept',quote:'/contact/',venue:'/exhibitions/biec/'}[url.searchParams.get('page')]||'/';
+  return reply(`<!doctype html><html lang="en"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><title>VarahaCraft mobile preview</title><style>body{margin:0;background:#171719;color:white;text-align:center;font:14px system-ui}nav{padding:10px}a{color:#ffc168;margin:5px;display:inline-block}iframe{background:#060607;border:1px solid #444;border-radius:18px;display:block;margin:auto}</style><nav>Phone preview · ${size}px ${['home','planner','work','quote','venue'].map(k=>'<a href="?page='+k+'&width='+size+'">'+k+'</a>').join('')}${['360','390','430'].map(w=>'<a href="?width='+w+'">'+w+'px</a>').join('')}</nav><iframe width="${size}" height="800" title="Phone layout" src="${target}"></iframe></html>`,'text/html',200,true);
+ }
  if(path.startsWith("/api/enquiries/")||path==="/api/visit")return visitor(req,repo,path);
  if(read&&path.startsWith("/media/")){
   const key=path.slice(7);

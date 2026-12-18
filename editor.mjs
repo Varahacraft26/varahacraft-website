@@ -37,11 +37,13 @@ async function traffic(token){
    const v=count('view',d),entries=count('entry',d);
    return `<div class="bar" title="${d} · ${v} views · ${entries} estimated visits"><b>${range<=7?v:''}</b><div><i style="height:${100*v/max}%"></i></div><small>${range===1?'Today':range===7||i%6===0||i===29?d.slice(8):''}</small></div>`;
   }).join('');
-  el.innerHTML=`<div class="row"><h2>Website activity</h2><div class="actions">${select({1:'Today',7:'Last 7 days',30:'Last 30 days'},range,v=>{range=+v;traffic(token)},'Date range')}${button('Refresh',()=>traffic(token),'mini')}</div></div>
+  el.innerHTML=`<div class="row"><h2>Website activity</h2><a href="/api/phone-preview/" target="_blank" rel="noopener">Phone preview ↗</a><div class="actions">${select({1:'Today',7:'Last 7 days',30:'Last 30 days'},range,v=>{range=+v;traffic(token)},'Date range')}${button('Refresh',()=>traffic(token),'mini')}</div></div>
    <div class="stats">${[['Est. visits','entry'],['Page views','view'],['WhatsApp clicks','whatsapp'],['Enquiries','enquiries']].map(([name,k])=>`<div><span>${name}</span><strong>${count(k)}</strong></div>`).join('')}</div>
    <div class="panel"><div class="row"><h2>Page views</h2><small>India time</small></div><div class="chart">${chart}</div>
    <p><strong>${count('optin',result.days[0])}</strong> consenting browsers counted today. Visits estimate arrivals from outside the site or without a referrer. A visitor may return more than once.</p></div>
    <div class="grid">${bars('Popular pages',group('view'))}${bars('Arrival sources',group('entry'))}</div>
+   <div class="grid">${bars('WhatsApp clicks by page',group('whatsapp'))}${bars('Page performance',group('timing'))}</div>
+   <p>Opted-in page samples only. Targets are LCP ≤ 2.5 s, CLS ≤ 0.1 and longest observed interaction ≤ 200 ms. The interaction sample is a diagnostic, not the official INP percentile.</p>
    <div class="row open-inbox"><span>Only submitted enquiries include contact details.</span>${button('Open enquiries',()=>go('Enquiries'),'primary')}</div>`;
  }catch(e){el.innerHTML=`<p>${esc(e.message)}</p>`}
 }
@@ -279,7 +281,7 @@ function projects(){
  const categories={...doc.groups};delete categories.all;
  return list('Portfolio','projects',()=>({id:slug('project'),title:'New project',category:Object.keys(categories)[0],service:doc.services[0].id,asset:'/assets/hero-poster.webp',position:'center',alt:'',video:'',type:'',craft:'',format:'',detail:'',link:''}),p=>{
   return grid(field(p,'title','Project name'),field(p,'id','URL name under /work/'),field(p,'type','Project type'),field(p,'category','Portfolio filter','select',{items:categories}),field(p,'service','Enquiry service','select',{items:options(doc.services)}),field(p,'link','Client website (optional)'))+
-  field(p,'detail','Project story','long')+grid(field(p,'craft','Scope of work'),field(p,'format','Format'))+
+  field(p,'detail','Project story','long')+field(p,'challenge','Client challenge (optional)','long')+field(p,'approach','Our approach (optional)','long')+field(p,'outcome','Verified outcome (optional)','long')+grid(field(p,'craft','Scope of work'),field(p,'format','Format'))+
   grid(media(p,'builtPhoto','Finished photo for comparison (use the design as cover)'),media(p,'clientLogo','Approved client logo (optional)'))+grid(media(p,'asset','Cover image'),media(p,'video','Project video (optional)',true))+
   grid(field(p,'alt','Image description'),field(p,'position','Focal point','',{help:'Use center or percentages such as 50% 30%.'}))
  },{intro:'Choose a project below. Remove lets you save a draft or update the website. The first four projects appear on Home.'})+panel('Filter labels',grid(...Object.keys(doc.groups).map(k=>field(doc.groups,k,k))));
@@ -315,7 +317,7 @@ function motion(){
 }
 function guideSettings(){
  const s=doc.studio;
- return panel('Visitor assistant',field(s,'guideEnabled','Show the floating robot','check')+field(s,'guideName','Assistant name')+field(s,'guideGreet','Welcome visitors once per tab','check')+field(s,'guideIntro','Welcome heading')+field(s,'guideWelcome','First chat message','long')+field(doc.theme,'guideMotion','Animate the robot','check')+field(doc.theme,'guideRoam','Let the robot fly around the page','check'),'Visitors can drag the robot, ask questions or say “Open our work” to go straight to a page. The robot uses published service details, locations and FAQs. Messages stay in the browser until a visitor chooses to share a brief.')+
+ return panel('Visitor assistant',field(s,'aiGuide','Optional AI design advice','check')+field(s,'guideEnabled','Show the floating robot','check')+field(s,'guideName','Assistant name')+field(s,'guideGreet','Welcome visitors once per tab','check')+field(s,'guideIntro','Welcome heading')+field(s,'guideWelcome','First chat message','long')+field(doc.theme,'guideMotion','Animate the robot','check')+field(doc.theme,'guideRoam','Let the robot fly around the page','check'),'Visitors can drag the robot, ask questions or say “Open our work” to go straight to a page. The robot uses published service details, locations and FAQs. Messages stay in the browser until a visitor chooses to share a brief.')+
  list('Custom answers','guideAnswers',()=>({question:'New question',keywords:'',answer:'Add an answer before publishing.'}),v=>field(v,'question','Question')+field(v,'keywords','Alternative phrases, separated by commas')+field(v,'answer','Answer','long',{rows:5}),{intro:'These answers take priority. Use short, specific phrases such as “payment terms” or “advance payment”. The first three appear as quick questions.'});
 }
 function settings(){

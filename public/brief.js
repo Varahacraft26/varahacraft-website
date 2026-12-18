@@ -198,7 +198,7 @@ session=null;
     if(preset==='exhibition'&&params.has('city')){
      const getParam=key=>(params.get(key)||'').slice(0,120);
      const w=Number(params.get('width')),d=Number(params.get('depth'));
-     message.value=[getParam('scope'),getParam('city'),getParam('event'),w>0&&d>0?w+' × '+d+' m ('+Number((w*d).toFixed(2))+' m²)':'',getParam('sides')+' open side(s)'].filter(Boolean).join('\n');
+     message.value=[getParam('scope'),getParam('layout'),getParam('city'),getParam('event'),w>0&&d>0?w+' × '+d+' m ('+Number((w*d).toFixed(2))+' m²)':'',getParam('sides')+' open side(s)'].filter(Boolean).join('\n');
     }
     if(matchMedia('(max-width:930px)').matches)requestAnimationFrame(()=>brief.scrollIntoView({behavior:'instant'}));
   }

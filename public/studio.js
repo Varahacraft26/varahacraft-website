@@ -229,6 +229,26 @@ const ribbon=one('.vc-ribbon');
   if(share){share.hidden=!journey.length;if(share.hidden)share.querySelector('input').checked=false}
   return first;
  }
+ // Anonymous timing bands on opted-in visits. No identifiers or text.
+ const vitals={},mobile=innerWidth<=760;
+ function timing(type,cb,opts={}){
+  try{const obs=new PerformanceObserver(list=>{for(const entry of list.getEntries())cb(entry)});
+   obs.observe({type,buffered:true,...opts})}catch{}
+ }
+ let startAt=0,endAt=0,score=0;
+ timing('largest-contentful-paint',x=>vitals.lcp=x.startTime);
+ if(window.PerformanceObserver?.supportedEntryTypes?.includes('layout-shift'))vitals.cls=0;
+ timing('layout-shift',x=>{
+  if(x.hadRecentInput)return;
+  if(!startAt||x.startTime-endAt>=1000||x.startTime-startAt>=5000){startAt=x.startTime;score=0}
+  endAt=x.startTime;score+=x.value;vitals.cls=Math.max(score,vitals.cls||0);
+ });
+ timing('event',x=>{if(x.interactionId)vitals.latency=Math.max(vitals.latency||0,x.duration)},{durationThreshold:16});
+ let reported=false;
+ document.addEventListener('visibilitychange',()=>{
+  if(reported||!document.hidden||consent!=='yes'||!Object.keys(vitals).length)return;
+  reported=true;send({type:'timings',mobile,vitals});
+ });
  const first=updateTracking();
  if(!document.body.querySelector('.missing'))send({type:'view',entry,source,first});
  document.addEventListener('click',e=>{
@@ -333,3 +353,29 @@ for(const pair of document.querySelectorAll('.pair')){
  }
  if(img.complete&&img.naturalWidth)ready();else img.addEventListener('load',ready,{once:true});
 }
+
+(()=>{
+ const cfg=JSON.parse(document.getElementById('motion-settings').textContent);
+ const story=document.querySelector('.build-story');
+ const enabled=cfg.pageMotion&&cfg.transitions&&document.body.dataset.effect!=='Off'&&!navigator.connection?.saveData&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!enabled)return;
+ document.documentElement.classList.add('vc-motion');
+ if(story&&cfg.reveals&&window.IntersectionObserver){
+  const frames=[...story.querySelectorAll('.stage-images img')],steps=[...story.querySelectorAll('.story-copy>div')];
+  const observer=new IntersectionObserver(entries=>{
+   for(const item of entries)if(item.isIntersecting){
+    const index=steps.indexOf(item.target);
+    frames.forEach((img,i)=>img.classList.toggle('current',i===Math.min(index,frames.length-1)));
+    steps.forEach((s,i)=>s.classList.toggle('current',i===index));
+   }
+  },{rootMargin:'-40% 0px -32% 0px'});
+  steps.forEach(s=>observer.observe(s));
+ }
+ const moves={Dispatch:'translateX(-28px)',Island:'scale(.94)',Approach:'translateY(32px)',Meeting:'rotate(-2deg) scale(.96)',Display:'translate(18px,16px)',Machine:'perspective(800px) rotateY(8deg)'};
+ const from=moves[document.body.dataset.effect],photo=document.querySelector('.local-grid img');
+ if(from&&photo?.animate&&window.IntersectionObserver){
+  const o=new IntersectionObserver(([entry])=>{
+   if(entry.isIntersecting){o.disconnect();photo.animate([{transform:from,opacity:.42},{transform:'none',opacity:1}],{duration:680,easing:'ease-out'})}
+  });o.observe(photo);
+ }
+})();

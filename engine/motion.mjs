@@ -1,4 +1,10 @@
 const profiles={
+ "/exhibitions/noida/":"Dispatch",
+ "/exhibitions/greater-noida/":"Island",
+ "/exhibitions/bharat-mandapam/":"Approach",
+ "/exhibitions/yashobhoomi/":"Meeting",
+ "/exhibitions/india-expo-mart/":"Display",
+ "/exhibitions/biec/":"Machine",
   "/": "Gravity",
   "/studio/": "Wireframe",
   "/work/": "Mosaic",

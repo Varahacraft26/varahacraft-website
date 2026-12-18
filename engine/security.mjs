@@ -108,14 +108,14 @@ async function clientKey(req,interval=60000,now=Date.now(),platform='sites'){
 }
 async function slowDown(req,platform='sites'){
  const path=new URL(req.url).pathname;
- const group=path.startsWith('/api/enquiries/')?'form':path.startsWith('/api/visit')?'visit':path.startsWith('/api/cms/')?'cms':path.startsWith('/admin')?'editor':'pages';
+ const group=path.startsWith('/api/design-ideas')?'ideas':path.startsWith('/api/enquiries/')?'form':path.startsWith('/api/visit')?'visit':path.startsWith('/api/cms/')?'cms':path.startsWith('/admin')?'editor':'pages';
  const now=Date.now(),key=await clientKey(req,60000,now,platform);
  if(!key)return null;
  const id=key+'/'+group;
  if(recent.size>4000)for(const [k,v] of recent)if(v.until<now||recent.size>6000)recent.delete(k);
  const state=recent.get(id)||{count:0,until:now+60000};
  recent.set(id,state);
- const limit={form:90,visit:120,cms:160,editor:50,pages:200}[group];
+ const limit={ideas:5,form:90,visit:120,cms:160,editor:50,pages:200}[group];
  if(++state.count>limit)return refuse(429,'Please wait a minute before trying again.',true);
  return null;
 }
