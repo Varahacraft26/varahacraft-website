@@ -94,7 +94,7 @@ function upgrade(s){
   for(const [key,value] of Object.entries(terms))if(/noida|mandapam|yashobhoomi|india-expo-mart|biec/.test(key))s.keywordPlan[key]??=value;
   s.ncrGuides=true;
  }
- s.studio.aiGuide??=true;
+ s.studio.aiGuide??=false;
  if(!s.portfolioVersion){
   const old=s.projects.find(p=>p.id==='expo-maker'&&p.title==='The Expo Maker'&&p.asset==='/assets/site-expomaker.webp');
   if(old)removeProject(s,old.id);

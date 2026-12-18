@@ -42,9 +42,9 @@ function header(current){return `<a href="#main" class="skip">Skip to content</a
  <div class="wrap nav-row">
   ${brand()}
   <nav class="main-nav" aria-label="Main">${navlinks(current)}</nav>
-  <div class="nav-end">${cta('Start a project',current==='contact'?'#brief':'/contact/','outline nav-cta')}<button type="button" class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel">${icon('menu',27)}${icon('close',27)}</button></div>
+  <div class="nav-end">${cta('Request a quote',current==='contact'?'#brief':'/contact/','outline nav-cta')}<button type="button" class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel">${icon('menu',27)}${icon('close',27)}</button></div>
  </div>
- <nav id="mobile-panel" class="mobile-nav" aria-label="Mobile" hidden>${navlinks(current)}<div class="menu-contact"><a href="mailto:${studio.email}">${studio.email}</a>${linkTo(wa,'WhatsApp')}</div></nav>
+ <nav id="mobile-panel" class="mobile-nav" aria-label="Mobile" hidden>${navlinks(current)}<div class="menu-contact"><a href="/contact/#brief">Request a quote</a><a href="mailto:${studio.email}">${studio.email}</a>${linkTo(wa,'WhatsApp')}</div></nav>
 </header>`}
 function footer(current){return `<footer class="foot" id="footer">
   <div class="wrap">
@@ -94,12 +94,12 @@ const content=`<!doctype html>
  <link rel="preload" href="/assets/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin>
  ${(home&&theme.mode==='3D planet'||current==='studio')?'<link rel="preload" as="image" href="'+theme.heroImage+'" '+(theme.heroImage==='/assets/orbit.webp'?'imagesrcset="/assets/orbit-s.webp 960w, /assets/orbit-m.webp 1580w, /assets/orbit.webp 2500w" imagesizes="(max-width:760px) 92vw, 80vw"':'')+' fetchpriority="high">':''}
  ${theme.pageMotion&&theme.transitions&&meta.effect!=="Off"?'<style>@view-transition{navigation:auto}@media(prefers-reduced-motion:no-preference){::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}}@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none!important}}</style>':""}
- <link rel="stylesheet" href="/studio.css?v=studio16">
- <script src="/studio.js?v=studio16" defer></script>
+ <link rel="stylesheet" href="/studio.css?v=studio17">
+ <script src="/studio.js?v=studio17" defer></script>
  ${body.includes('id="stall-form"')?'<script src="/layout.js?v=16" defer></script>':''}
  ${theme.pageMotion&&meta.effect!=='Off'&&theme.transitions?'<script src="/effects.js" defer></script>':''}
  ${home&&body.includes('data-pavilion')?'<script src="/pavilion.js" defer></script>':''}
- ${studio.guideEnabled?'<script src="/orbit.js?v=16" defer></script>':''}
+ ${studio.guideEnabled?'<script src="/orbit.js?v=17" defer></script>':''}
  ${home||current==='studio'?'<script src="/planet.js" defer></script>':''}
  ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js?v=16" defer></script>':''}
 </head>

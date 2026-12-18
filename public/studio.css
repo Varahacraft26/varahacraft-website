@@ -1025,3 +1025,14 @@ body:has(#bot-chat[open]) .vc-track{animation-play-state:paused!important}
  #bot-tools{padding-inline:10px;gap:6px;flex-wrap:wrap}
 }
 @media(max-height:570px){.stage-images{position:relative;top:auto}}
+#bot-tools [hidden]{display:none!important}
+@media(max-width:680px){
+ .nav-end .nav-cta{display:none}
+ #bot-pilot{z-index:23;width:46px}
+ .wa-float{z-index:22;width:40px;height:40px;right:calc(var(--side) + 46px);top:calc(var(--head)/2 - 20px);bottom:auto}
+ .wa-float .wa{width:23px;height:23px}
+ .wa-float span{display:none}
+ .menu-contact{display:flex;flex-wrap:wrap;gap:12px}
+ .privacy-prompt{width:calc(100% - 20px)}
+ body:has(main :is(input,textarea,select):focus):not(.lock):not(:has(dialog[open])) :is(#bot-pilot,.wa-float){visibility:visible}
+}

@@ -16,6 +16,7 @@ async function tests(){
  const paths=pages.map(p=>p.path);
  assert.equal(paths.length,39);
  const {ideas}=await import('./engine/ideas.mjs');
+ const enabledAI=structuredClone(state);enabledAI.studio.aiGuide=true;
  let calls=0;
  const mock=async (url,opt)=>{
   calls++;
@@ -23,8 +24,8 @@ async function tests(){
   assert(!opt.body.includes('keywordPlan'));
   return Response.json({choices:[{message:{content:'Keep the entrance clear.'}}]});
  };
- assert.equal(await ideas('Plan my corner stall',state,'test',mock),'Keep the entrance clear.');
- assert.equal(await ideas('Contact 1234567890',state,'test',mock),null);
+ assert.equal(await ideas('Plan my corner stall',enabledAI,'test',mock),'Keep the entrance clear.');
+ assert.equal(await ideas('Contact 1234567890',enabledAI,'test',mock),null);
  assert.equal(await ideas('Hello',{...state,studio:{...state.studio,aiGuide:false}},'test',mock),null);
  assert.equal(calls,1);
  assert.equal((await handler(make('/api/design-ideas/',{method:'POST'}),owner)).status,403);

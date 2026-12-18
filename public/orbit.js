@@ -60,6 +60,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   const say=(a,b)=>hindi?b:a;
   const custom=info.custom.find(item=>normalize(item.question)===q||(item.keywords||'').split(',').some(k=>k.trim()&&matches(q,k.trim())));
   if(custom)return reply(custom.answer,[team]);
+  if(/ugc/.test(q)&&/idea|concept|hook|आइडिया/.test(q))return reply(say('Start with a real customer problem. Show one product feature solving it in a continuous shot, then invite viewers to try it. Which product and audience are you targeting?','Pehle customer ki problem dikhao. Ek continuous shot mein product use karke uska solution dikhao. End mein ek clear action do. Product aur audience kya hai?'),[['UGC ads','/services/ugc-video-ads/'],['Request a quote','/contact/?service=ugc'],talk]);
   if(info.reviewUrl&&/\b(google review|review link|leave a review|write a review|give a review|feedback link|review dena|review kaise)\b|रिव्यू देना/.test(q))
    return reply(say('Worked with us? Share your experience on Google.','Hamare saath kaam kiya hai? Google par apna experience share kar sakte hain.'),[['Leave a Google review',info.reviewUrl],...(info.mapsUrl?[['View profile',info.mapsUrl]]:[])]);
   if(info.mapsUrl&&/\b(google maps?|google business profile|google reviews|read reviews|customer reviews|maps link)\b|गूगल मैप/.test(q))
@@ -172,6 +173,13 @@ if(typeof document!=='undefined'){
    }
   };
   const ai=panel.querySelector('#bot-ai');
+  let onDevice=false;
+  const configAI={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
+  if(ai&&ai.dataset.cloud==='false'&&window.LanguageModel?.availability){
+   LanguageModel.availability(configAI).then(status=>{
+    if(status==='available'){onDevice=true;ai.hidden=false}
+   }).catch(()=>{});
+  }
   let aiMode=false,lastQuestion='';
   function mode(on){
    aiMode=on;lastQuestion='';
@@ -180,8 +188,8 @@ if(typeof document!=='undefined'){
   }
   if(ai)ai.onclick=()=>{
    mode(!aiMode);
-   log.append(el('div','bot-reply',aiMode?'AI design mode. Sending a question shares it and your previous AI question with Vercel and NVIDIA. Leave out personal details. For a quote or page directions, exit AI.':'Back to the studio guide.'));
-   showOptions(aiMode?['How can I display lighting in a 6 × 4 m corner booth?','UGC ad ke liye ek idea do']:guide.basic);
+   log.append(el('div','bot-reply',aiMode?onDevice?'Local AI mode. Ask a design question in English. Processing stays on this device. Exit AI for quotes and directions.':'AI design mode. Sending a question shares it and your previous AI question with Vercel and NVIDIA. Leave out personal details. For a quote or page directions, exit AI.':'Back to the studio guide.'));
+   showOptions(aiMode?['How can I display lighting in a 6 × 4 m corner booth?',onDevice?'Suggest one UGC ad concept':'UGC ad ke liye ek idea do']:guide.basic);
    stream.scrollTop=stream.scrollHeight;input.focus();
   };
   async function brainstorm(text){
@@ -192,10 +200,19 @@ if(typeof document!=='undefined'){
    }
    const question=lastQuestion&&text.length<230?'Previous question: '+lastQuestion.slice(0,115)+'\nNew question: '+text:text;
    try{
+    if(onDevice){
+     const session=await LanguageModel.create(configAI);
+     try{
+      const response=await session.prompt('You are a design adviser at VarahaCraft. Reply only to design questions about stalls, advertising or branding. Give one practical idea in 55 words. Never provide prices, contact details, links or promises. Question: '+question,{signal:AbortSignal.timeout(15000)});
+      if(!response||response.length>850||/https?:|www\.|@|₹/.test(response))throw Error();
+      reply.textContent='On-device AI · '+response;
+     }finally{session.destroy()}
+    }else{
     const r=await fetch('/api/design-ideas/',{method:'POST',headers:{'Content-Type':'application/json','x-vc-form':'1'},body:JSON.stringify({question,consent:true}),signal:AbortSignal.timeout(18000)});
     const data=await r.json();
     if(!data.answer)throw Error();
     reply.textContent='AI · '+data.answer;
+    }
     if(reply.isConnected&&aiMode)lastQuestion=text;
    }catch{
     reply.textContent='AI is unavailable. Studio guide · '+guide.answer(text).text;
@@ -280,7 +297,7 @@ function pilotControls(){
    const {w,h}=size();
    x=limit(x,7,w-7);y=limit(y,9,h-12);
    const wa=document.querySelector('.wa-float')?.getBoundingClientRect();
-   if(wa&&x+pilot.offsetWidth>wa.left-8&&y+pilot.offsetHeight>wa.top-8)y=wa.top-pilot.offsetHeight-9;
+   if(innerWidth>680&&wa&&x+pilot.offsetWidth>wa.left-8&&y+pilot.offsetHeight>wa.top-8)y=wa.top-pilot.offsetHeight-9;
    return {x,y};
   };
   const position=()=>{const {left:x,top:y}=pilot.getBoundingClientRect();return {x,y}};
@@ -296,6 +313,10 @@ function pilotControls(){
   const dock=()=>{
    const {w,h}=size();
    const edge=innerWidth<=930?13:Math.max(12,innerWidth*.02-6);
+   if(innerWidth<=680&&!hi){
+    const menu=document.querySelector('.nav-toggle').getBoundingClientRect();
+    return {x:menu.left-109,y:Math.max(3,menu.top+(menu.height-pilot.offsetHeight)/2)};
+   }
    if(held)return clamp({x:held.x*w,y:held.y*h});
    if(hi)return clamp({x:w-edge,y:innerWidth<=680?Math.min(148,h*.31):h*.825});
    return clamp({x:w-edge,y:h*.82});
@@ -315,11 +336,11 @@ function pilotControls(){
   }
   function schedule(ms=11500){
    clearTimeout(clock);
-   if(held||!setting()||hi||document.hidden)return;
+   if(innerWidth<=680||held||!setting()||hi||document.hidden)return;
    clock=setTimeout(roam,ms);
   }
   function roam(){
-   if(hi||held||!setting()||document.hidden)return;
+   if(innerWidth<=680||hi||held||!setting()||document.hidden)return;
    if(drag||document.querySelector('dialog[open],body.lock,.privacy-prompt:not([hidden]),input:focus,textarea:focus,select:focus')||pilot.matches(':focus-visible')||launcher.matches(':focus-visible')||(!touch.matches&&pilot.matches(':hover'))){schedule(3500);return}
    const {w,h}=size();
    pilot.classList.remove('at-edge');
@@ -340,15 +361,15 @@ function pilotControls(){
   function dismiss(animate=true){
    if(!hi)return;
    hi=false;clearTimeout(sleep);hello.hidden=true;pilot.classList.remove('greeting');
-   if(animate&&!drag)fly(dock(),550);
+   if(!drag&&(animate||innerWidth<=680))fly(dock(),animate?550:0);
    schedule(6000);
   }
   function timeout(){
    clearTimeout(sleep);
-   if(hi)sleep=setTimeout(()=>{if(pilot.matches(':focus-within'))return;dismiss()},16000);
+   if(hi)sleep=setTimeout(()=>{if(pilot.matches(':focus-within'))return;dismiss()},innerWidth<=680?5200:16000);
   }
   function updatePin(){
-   pin.hidden=!setting();
+   pin.hidden=innerWidth<=680||!setting();
    pin.textContent=held?'Resume flying':'Pause flying';
   }
   function anchor(value){
@@ -374,7 +395,7 @@ function pilotControls(){
   });
   function release(e){
    if(!drag||drag.id!==e.pointerId)return;
-   if(drag.moved)anchor(position());
+   if(drag.moved){if(innerWidth<=680)fly(dock(),280);else anchor(position())}
    drag=null;pilot.classList.remove('dragging');schedule();
   }
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])launcher.addEventListener(ev,release);
@@ -403,7 +424,7 @@ function pilotControls(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();schedule()});
   window.addEventListener('scroll',()=>{
    if(hi&&scrollY>50&&!hello.contains(document.activeElement))dismiss(false);
-   if(!held&&!hi&&!drag&&!panel.open){
+   if(!held&&!hi&&!drag&&!panel.open&&innerWidth>680){
     if(!launcher.matches(':focus-visible')&&!pilot.classList.contains('at-edge')){fly(dock(),580);pilot.classList.add('at-edge')}
     schedule(6000);
    }

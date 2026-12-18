@@ -40,7 +40,7 @@ const robot=`<svg aria-hidden="true" class="bot-art" width="78" height="86" view
     <div class="bot-top"><div class="bot-symbol">${icon('sparkle',19)}</div><div><h2 id="bot-name">${name}</h2><small>${esc(studio.name)} · Virtual assistant</small></div>
     <button type="button" id="bot-reset" aria-label="Start over" title="Start over">${icon('rotate',21)}</button>
     <button type="button" id="bot-close" aria-label="Close chat">${icon('close',22)}</button></div>
-    <div id="bot-tools">${studio.aiGuide?'<button type="button" aria-pressed="false" id="bot-ai">Ask AI</button>':''}<button id="bot-find" type="button">Find a page</button><button id="bot-pin" type="button" hidden>Pause flying</button></div>
+    <div id="bot-tools"><button type="button" aria-pressed="false" id="bot-ai" data-cloud="${!!studio.aiGuide}" ${studio.aiGuide?'':'hidden'}>Ask AI</button><button id="bot-find" type="button">Find a page</button><button id="bot-pin" type="button" hidden>Pause flying</button></div>
     <div class="bot-stream"><div id="bot-log" role="log" aria-live="polite" aria-label="Conversation"><div class="bot-reply">${esc(studio.guideWelcome)}</div></div>
     <div id="bot-choices"></div></div>
     <form id="bot-form"><div><input aria-label="Ask a question" type="text" placeholder="Ask or type “Open our work”" required maxlength="400" autocomplete="off"><button type="submit" aria-label="Send question"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></div>
