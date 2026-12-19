@@ -16,6 +16,8 @@ async function tests(){
  assert.equal(state.aiGuideVersion,1);
  const map=await (await read('/sitemap.xml')).text();
  const paths=pages.map(p=>p.path);
+ const homeHTML=await (await read('/')).text();
+ for(const id of ['noida','greater-noida','bharat-mandapam','yashobhoomi','india-expo-mart','biec'])assert(homeHTML.includes('href="/exhibitions/'+id+'/"'),`Footer must link to ${id}.`);
  assert.equal(paths.length,39);
  const {ideas}=await import('./engine/ideas.mjs');
  const enabledAI=structuredClone(state);enabledAI.studio.aiGuide=true;
