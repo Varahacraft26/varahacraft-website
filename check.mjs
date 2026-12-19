@@ -366,7 +366,7 @@ const navigation=makeGuide(guideInfo,'/');
  assert.deepEqual(paths.filter(v=>!found.has(v)),[]);
  const admin=await (await submit('preview',{state,path:'/'})).json();
  const expoHTML=await (await read('/exhibitions/')).text();
- assert(expoHTML.includes('id="budget-total"')&&expoHTML.includes('"acceptedAnswer"'));
+ assert(expoHTML.includes('id="stall-form"')&&!expoHTML.includes('id="budget-total"')&&expoHTML.includes('"acceptedAnswer"'));
  assert(expoHTML.includes('name="company"')&&expoHTML.includes('id="orbit-source"'));
  const edit=admin.fields.find(f=>f.text==='Exhibition Stall');
  state.copy[edit.key]='Test <headline> & more';

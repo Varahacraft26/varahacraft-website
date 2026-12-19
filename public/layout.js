@@ -88,13 +88,6 @@
   swap.textContent=model?'Floor plan':'3D layout';
   if(model&&valid&&Math.min(w,d)<2)note.textContent='Small plot · Only the enclosure is shown. Confirm equipment clearances with the studio.';
   if(model&&valid)paint(w,d,n,fields.layout.selectedIndex);
-  const budget=document.getElementById('budget-total'),result=document.getElementById('budget-result');
-  if(budget&&result){
-   const amount=budget.valueAsNumber;
-   result.textContent=!valid?'Check the stall dimensions.':budget.validity.valid&&amount>0?
-    '₹'+(amount/area).toLocaleString('en-IN',{maximumFractionDigits:2})+' per m² for '+area+' m² · Your budget, not a quotation.':
-    'Enter your total budget in whole rupees to see your allowance per m².';
-  }
   wa.hidden=!valid;
   if(valid)wa.href=url+'?text='+encodeURIComponent(['Hello, please quote for an exhibition stall.',city.value,scope.value,fields.layout.value,title.textContent,n+' open side(s)',fields.namedItem('event').value.trim()].filter(Boolean).join('\n'));
  }

@@ -44,7 +44,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
    }
    return go(['Contact us','/contact/'+(params.size?'?'+params:'')]);
   }
-  if(/planner|calculator/.test(q))return go(['Stall planner',(town?cityLink(town)[1]:'/exhibitions/')+'#planner']);
+  if(/planner/.test(q))return go(['Stall planner',(town?cityLink(town)[1]:'/exhibitions/')+'#planner']);
   if(town&&(!selected||selected.id==='exhibition'))return go(cityLink(town));
   if(selected)return go([selected.short,selected.href]);
   if(/services?|सर्विस/.test(q))return go(directory[3]);
@@ -224,9 +224,6 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
    return {...reply(say('Add contact details in the private enquiry form below. Nothing has been sent.','Contact details neeche form mein add karein. Abhi kuch send nahi hua.'),[],[]),review:true,active:true};
   }
   if(/^(i want to see|i d like to see|show |visit |find a page|open |show me |go to |take me |see work|our services|attachments|how do you work|google review|contact us|what are your hours|about us)/.test(q)||/dikhao|kholo|खोलो/.test(q))return answer(text);
-  if(/budget calculator|per (sqm|square metre|square meter)|प्रति वर्ग मीटर|budget calculate/.test(q)){
-   return reply(say('Divide your build budget by the stall floor area. Enter your dimensions and total budget to check the allowance per square metre.','Apna build budget stall ke area se divide karein. Calculator mein size aur budget daal kar per m² amount dekhein.'),[[say('Budget calculator','Budget check karein'),'/exhibitions/stall-cost-guide/#planner'],team]);
-  }
   const configured=info.custom.find(item=>normalize(item.question)===q||(item.keywords||'').split(',').some(k=>k.trim()&&matches(q,k.trim())));
   if(configured)return reply(configured.answer,[team]);
   const call=/call ?back|call me|call (karo|kro|karna)|फोन करो|कॉल कर/.test(q);

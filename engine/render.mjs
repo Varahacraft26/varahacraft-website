@@ -94,12 +94,12 @@ const content=`<!doctype html>
  <link rel="preload" href="/assets/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin>
  ${(home&&theme.mode==='3D planet'||current==='studio')?'<link rel="preload" as="image" href="'+theme.heroImage+'" '+(theme.heroImage==='/assets/orbit.webp'?'imagesrcset="/assets/orbit-s.webp 960w, /assets/orbit-m.webp 1580w, /assets/orbit.webp 2500w" imagesizes="(max-width:760px) 92vw, 80vw"':'')+' fetchpriority="high">':''}
  ${theme.pageMotion&&theme.transitions&&meta.effect!=="Off"?'<style>@view-transition{navigation:auto}@media(prefers-reduced-motion:no-preference){::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}}@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none!important}}</style>':""}
- <link rel="stylesheet" href="/studio.css?v=studio21">
+ <link rel="stylesheet" href="/studio.css?v=studio22">
  <script src="/studio.js?v=studio21" defer></script>
- ${body.includes('id="stall-form"')?'<script src="/layout.js?v=21" defer></script>':''}
+ ${body.includes('id="stall-form"')?'<script src="/layout.js?v=22" defer></script>':''}
  ${theme.pageMotion&&meta.effect!=='Off'&&theme.transitions?'<script src="/effects.js" defer></script>':''}
  ${home&&body.includes('data-pavilion')?'<script src="/pavilion.js" defer></script>':''}
- ${studio.guideEnabled?'<script src="/orbit.js?v=21" defer></script>':''}
+ ${studio.guideEnabled?'<script src="/orbit.js?v=22" defer></script>':''}
  ${home||current==='studio'?'<script src="/planet.js" defer></script>':''}
  ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js?v=21" defer></script>':''}
 </head>
