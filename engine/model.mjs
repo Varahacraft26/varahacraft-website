@@ -94,7 +94,9 @@ function upgrade(s){
   for(const [key,value] of Object.entries(terms))if(/noida|mandapam|yashobhoomi|india-expo-mart|biec/.test(key))s.keywordPlan[key]??=value;
   s.ncrGuides=true;
  }
- s.studio.aiGuide??=false;
+ // One-time migration: enable the free, consent-based Orbit AI design adviser.
+ // After this version is saved, the owner can switch it off in Admin as usual.
+ if(s.aiGuideVersion!==1){s.studio.aiGuide=true;s.aiGuideVersion=1;}
  if(!s.portfolioVersion){
   const old=s.projects.find(p=>p.id==='expo-maker'&&p.title==='The Expo Maker'&&p.asset==='/assets/site-expomaker.webp');
   if(old)removeProject(s,old.id);
