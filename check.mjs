@@ -180,6 +180,7 @@ assert.equal(new Set(pages.map(v=>v.effect)).size,39);
  
 const navigation=makeGuide(guideInfo,'/');
  {
+  assert(readFileSync("public/orbit.js","utf8").includes("form=panel.querySelector('#bot-form')"));
   const run=runInNewContext(readFileSync('public/orbit.js','utf8')+'\n({leadPayload,submitOrbit})',{URLSearchParams,AbortSignal});
   const dialog=makeGuide(guideInfo,'/');
   assert(dialog.converse('Mujhe Greater Noida mein stall chahiye').text.includes('size'));

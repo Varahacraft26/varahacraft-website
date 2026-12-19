@@ -339,7 +339,7 @@ async function submitOrbit(payload,receipt,send){
 if(typeof document!=='undefined'){
  const launcher=document.querySelector('.bot-launch'),panel=document.querySelector('#bot-chat');
  if(launcher&&panel){
-  const log=panel.querySelector('#bot-log'),form=panel.querySelector('form'),input=form.querySelector('input'),choices=panel.querySelector('#bot-choices'),stream=panel.querySelector('.bot-stream');
+  const log=panel.querySelector('#bot-log'),form=panel.querySelector('#bot-form'),input=form.querySelector('input'),choices=panel.querySelector('#bot-choices'),stream=panel.querySelector('.bot-stream');
   const info=JSON.parse(document.querySelector('#guide-info').textContent);
   const viewport=window.visualViewport;
  function fitKeyboard(){

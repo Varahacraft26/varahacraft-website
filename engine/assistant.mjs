@@ -43,7 +43,7 @@ const robot=`<svg aria-hidden="true" class="bot-art" width="78" height="86" view
     <div id="bot-tools"><button type="button" id="orbit-quote">Send enquiry</button><button type="button" aria-pressed="false" id="bot-ai" data-cloud="${!!studio.aiGuide}" ${studio.aiGuide?'':'hidden'}>Ask AI</button><button id="bot-find" type="button">Find a page</button><button id="bot-pin" type="button" hidden>Pause flying</button></div>
     <div class="bot-stream"><div id="bot-log" role="log" aria-live="polite" aria-label="Conversation"><div class="bot-reply">${esc(studio.guideWelcome)}</div></div>
     <div id="bot-choices"></div></div>
-    <form id="orbit-review" hidden>
+    <form id="orbit-review" method="dialog" hidden>
      <h3 tabindex="-1">Review your enquiry</h3>
      <fieldset>
       <label>Project details<textarea name="summary" rows="4" required maxlength="1800" placeholder="What do you need?"></textarea></label>
@@ -54,7 +54,7 @@ const robot=`<svg aria-hidden="true" class="bot-art" width="78" height="86" view
      <output role="status"></output><div><button type="button" class="bot-choice">Back to chat</button><button type="submit" class="bot-choice">Send enquiry</button></div>
      <a class="orbit-wa" target="_blank" rel="noopener noreferrer">Or open a WhatsApp draft ↗</a>
     </form>
-    <form id="bot-form"><div><input aria-label="Ask a question" type="text" placeholder="Ask or type “Open our work”" required maxlength="400" autocomplete="off"><button type="submit" aria-label="Send question"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></div>
+    <form id="bot-form" method="dialog"><div><input aria-label="Ask a question" type="text" placeholder="Ask or type “Open our work”" required maxlength="400" autocomplete="off"><button type="submit" aria-label="Send question"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"><path d="M3 3l18 9-18 9 3-9zM6 12h15"/></svg></button></div>
     <small>Automated answers · <a href="https://wa.me/${esc(studio.number)}" rel="noopener noreferrer" target="_blank">Talk to the team</a></small></form>
   </dialog><script type="application/json" id="guide-info">${scriptJSON(info)}</script>`;
  }

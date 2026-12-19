@@ -99,7 +99,7 @@ const content=`<!doctype html>
  ${body.includes('id="stall-form"')?'<script src="/layout.js?v=16" defer></script>':''}
  ${theme.pageMotion&&meta.effect!=='Off'&&theme.transitions?'<script src="/effects.js" defer></script>':''}
  ${home&&body.includes('data-pavilion')?'<script src="/pavilion.js" defer></script>':''}
- ${studio.guideEnabled?'<script src="/orbit.js?v=18" defer></script>':''}
+ ${studio.guideEnabled?'<script src="/orbit.js?v=19" defer></script>':''}
  ${home||current==='studio'?'<script src="/planet.js" defer></script>':''}
  ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js?v=16" defer></script>':''}
 </head>
