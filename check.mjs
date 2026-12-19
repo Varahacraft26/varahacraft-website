@@ -12,6 +12,8 @@ async function tests(){
  const submit=(path,data)=>handler(make('/api/cms/'+path+'/',{method:'POST',headers:{'x-studio-editor':'1','content-type':'application/json'},body:JSON.stringify(data)}),owner);
  const cms=await (await read('/api/cms/state/')).json();
  const {state,pages}=cms;
+ assert.equal(state.studio.aiGuide,true,'Orbit AI is enabled by the one-time migration.');
+ assert.equal(state.aiGuideVersion,1);
  const map=await (await read('/sitemap.xml')).text();
  const paths=pages.map(p=>p.path);
  assert.equal(paths.length,39);
