@@ -89,19 +89,19 @@ const content=`<!doctype html>
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
- ${pageHead(state,id,meta,options,editing)}
+ ${pageHead(state,id,meta,{...options,answers:current==='exhibitions'?Array.from(output.matchAll(/<details(?: open)?><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/gs),m=>m.slice(1).map(s=>un(s.replace(/<[^>]+>/g,'').trim()))):[]},editing)}
 <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
  <link rel="preload" href="/assets/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin>
  ${(home&&theme.mode==='3D planet'||current==='studio')?'<link rel="preload" as="image" href="'+theme.heroImage+'" '+(theme.heroImage==='/assets/orbit.webp'?'imagesrcset="/assets/orbit-s.webp 960w, /assets/orbit-m.webp 1580w, /assets/orbit.webp 2500w" imagesizes="(max-width:760px) 92vw, 80vw"':'')+' fetchpriority="high">':''}
  ${theme.pageMotion&&theme.transitions&&meta.effect!=="Off"?'<style>@view-transition{navigation:auto}@media(prefers-reduced-motion:no-preference){::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}}@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation:none!important}}</style>':""}
- <link rel="stylesheet" href="/studio.css?v=studio18">
- <script src="/studio.js?v=studio18" defer></script>
- ${body.includes('id="stall-form"')?'<script src="/layout.js?v=16" defer></script>':''}
+ <link rel="stylesheet" href="/studio.css?v=studio21">
+ <script src="/studio.js?v=studio21" defer></script>
+ ${body.includes('id="stall-form"')?'<script src="/layout.js?v=21" defer></script>':''}
  ${theme.pageMotion&&meta.effect!=='Off'&&theme.transitions?'<script src="/effects.js" defer></script>':''}
  ${home&&body.includes('data-pavilion')?'<script src="/pavilion.js" defer></script>':''}
- ${studio.guideEnabled?'<script src="/orbit.js?v=19" defer></script>':''}
+ ${studio.guideEnabled?'<script src="/orbit.js?v=21" defer></script>':''}
  ${home||current==='studio'?'<script src="/planet.js" defer></script>':''}
- ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js?v=16" defer></script>':''}
+ ${(current==='contact'||(home&&body.includes('id="brief-form"')))?'<script src="/brief.js?v=21" defer></script>':''}
 </head>
 <body data-effect="${theme.pageMotion?meta.effect:'Off'}" class="${studio.markPreviews!==false?'watermarked ':''}${home?'home':'inner'} ${current||'index'}${options.project?' project':''}">
  ${output}
@@ -132,8 +132,8 @@ const hero=`<section class="hero" aria-labelledby="intro-title">
  <div class="wrap hero-center">
   <div class="hero-copy">
    ${label('Independent creative studio · '+studio.address.split(',')[0])}
-   <h1 id="intro-title">Design with<br>real <em>gravity.</em></h1>
-   <p>VarahaCraft builds brand identities, websites and 3D ads. We design, fabricate and install exhibition stalls in Delhi NCR, Mumbai, Hyderabad and Bengaluru.</p>
+   <h1 id="intro-title">Exhibition Stall<br>Design &amp; Fabrication<br><em>Across India.</em></h1>
+   <p>From 3D layouts to on-site installation in Delhi NCR, Mumbai, Hyderabad and Bengaluru. Our studio also creates brand identities, websites, UGC videos and CGI ads.</p>
    <div class="hero-actions"><a href="${order.some(v=>v.name==='Enquiry'&&v.visible)?'#contact':'/contact/'}" class="btn gold">Request a quote ${icon('sparkle',17)}</a><a href="/work/" class="btn outline">See the work</a></div>
    ${order.some(v=>v.visible&&v.name==='Exhibitions')?'<a class="planner-shortcut" href="/exhibitions/#planner">Plan your exhibition stall ↗</a>':''}
   </div>
@@ -271,7 +271,7 @@ const form=`<section class="wrap contact-layout">
       <ul class="file-list" id="file-list"></ul><div id="file-error" role="alert"></div>
      </div>
      <label class="trap" aria-hidden="true">Leave blank<input name="website" tabindex="-1" autocomplete="off"></label>
-     <label id="share-pages" hidden><input type="checkbox" id="share-journey">Include the pages I viewed in this tab with my enquiry.</label>
+     <label id="share-pages" hidden><input type="checkbox" id="share-journey">Include my arrival source and the pages I viewed in this tab with my enquiry.</label>
      <p id="form-error" class="form-error" role="alert"></p>
      <div class="step-actions"><button class="textlink subtle" type="button" data-back="0">Change goal</button><button type="submit" class="btn gold">Review brief</button></div>
     </div>

@@ -48,7 +48,9 @@ const robot=`<svg aria-hidden="true" class="bot-art" width="78" height="86" view
      <fieldset>
       <label>Project details<textarea name="summary" rows="4" required maxlength="1800" placeholder="What do you need?"></textarea></label>
       <label>Your name<input name="client" autocomplete="name" required maxlength="65"></label>
+      <label><span class="orbit-company">Company (optional)</span><input name="company" maxlength="90" autocomplete="organization"></label>
       <label>Contact<input name="contact" required maxlength="120" autocomplete="off" placeholder="Email or mobile number"></label>
+      <label class="orbit-check" id="orbit-source"><input type="checkbox" name="arrival"><span></span></label>
       <label class="orbit-check"><input type="checkbox" name="agree" required><span class="orbit-consent"></span></label>
      </fieldset>
      <output role="status"></output><div><button type="button" class="bot-choice">Back to chat</button><button type="submit" class="bot-choice">Send enquiry</button></div>

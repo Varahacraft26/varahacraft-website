@@ -49,13 +49,15 @@ async function traffic(token){
 }
 let inboxData=[];
 function renderInbox(q=''){
- const items=inboxData.filter(r=>[r.name,r.reply,r.phone,r.company,r.service,r.ref,r.summary].join(' ').toLowerCase().includes(q.toLowerCase()));
+ const items=inboxData.filter(r=>[r.name,r.reply,r.phone,r.company,r.service,r.ref,r.summary,r.source].join(' ').toLowerCase().includes(q.toLowerCase()));
  const holder=$('#leads');
+ const tally=key=>{const counts=Object.create(null);for(const item of items){const k=item[key]||'Unattributed';counts[k]=(counts[k]||0)+1}return counts};
+ $('#lead-counts').innerHTML=items.length?'<p>Based on '+items.length+' loaded enquiries matching your search. Sources are optional and may be unavailable.</p><div class="grid">'+bars('Enquiries by source',tally('source'))+bars('Requested services',tally('service'))+'</div>':'';
  holder.innerHTML=items.length?items.map(r=>{
   const contact=r.reply.includes('@')?'mailto:'+encodeURIComponent(r.reply).replace('%40','@'):'tel:'+r.reply.replace(/[^\d+]/g,'');
   const digits=(r.phone||contact.startsWith('tel:')&&r.reply||'').replace(/\D/g,'');
   const chat=digits.length>=10&&digits.length<=15?'https://wa.me/'+(digits.length===10?'91':'')+digits:'';
-  return `<section class="panel lead"><div class="row"><div><h2>${esc(r.name)}</h2><p>${esc(r.company)}</p></div><small>${esc(r.ref)} · ${esc(fmt(r.sent))}</small></div>
+  return `<section class="panel lead"><div class="row"><div><h2>${esc(r.name)}</h2><p>${esc(r.company)}</p><small>Source · ${esc(r.source||"Unattributed")}</small></div><small>${esc(r.ref)} · ${esc(fmt(r.sent))}</small></div>
   <div class="row"><a href="${attr(contact)}">${esc(r.reply)}</a>${r.phone&&r.phone!==r.reply?'<a href="tel:'+r.phone.replace(/[^\d+]/g,'')+'">'+esc(r.phone)+'</a>':''}<span>${esc(r.service)}</span>${chat?`<a href="${chat}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div><details><summary>Read enquiry${r.files.length?' · '+r.files.length+' attachment'+(r.files.length===1?'':'s'):''}</summary>
    <p class="summary-text">${esc(r.summary)}</p>
    ${r.journey.length?`<div class="journey"><strong>Pages shared by this client</strong><p>${r.journey.map(esc).join(' · ')}</p></div>`:''}
@@ -73,7 +75,7 @@ async function loadInbox(token,more=false){
 }
 function downloadContacts(){
  const csv=v=>'"'+(/^\s*[=+\-@]/.test(v)?"'":"")+String(v).replaceAll('"','""')+'"';
- const rows=[['Reference','Date','Name','Company','Email','Phone','Services'],...inboxData.map(r=>[r.ref,new Date(r.sent).toISOString(),r.name,r.company,r.reply.includes("@")?r.reply:"",r.phone||(!r.reply.includes("@")?r.reply:""),r.service])];
+ const rows=[['Reference','Date','Name','Company','Email','Phone','Services','Source'],...inboxData.map(r=>[r.ref,new Date(r.sent).toISOString(),r.name,r.company,r.reply.includes("@")?r.reply:"",r.phone||(!r.reply.includes("@")?r.reply:""),r.service,r.source||"Unattributed"])];
  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='VarahaCraft-enquiries.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
 }
@@ -81,7 +83,7 @@ function enquiries(){
  inboxData=[];
  return `<div class="row top"><h2>Client enquiries</h2><div class="actions">${button('Refresh',()=>loadInbox(renderToken))}${button('Export loaded contacts',downloadContacts)}</div></div>
  <input type="search" id="inbox-search" placeholder="Find a name, contact, project or reference" aria-label="Search enquiries" ${bind(el=>renderInbox(el.value),'input')}>
- <div id="leads"><p>Checking the inbox…</p></div><div id="more-leads"></div>`;
+ <div id="lead-counts"></div><div id="leads"><p>Checking the inbox…</p></div><div id="more-leads"></div>`;
 }
 const icons={
  Assistant:'M12 3v4 M10 3h4 M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z M9 12v2 M15 12v2 M2 12v3 M22 12v3',

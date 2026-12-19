@@ -47,6 +47,7 @@ function schema(state,id,config,opts,meta){
  if(opts.exhibition){
   page.mainEntity={"@type":"Service","@id":url+"#service",provider:ref("studio"),name:opts.city?title.split(" | ")[0]:services.find(s=>s.id==="exhibition")?.name||title.split(" | ")[0],description:desc,url,serviceType:config.serviceType||"Exhibition stall design, fabrication and branding",areaServed:opts.city?area[locations.findIndex(v=>v.id===opts.city)]:area};
  }
+ if(opts.answers?.length)page.hasPart=opts.answers.map(([name,text])=>({"@type":"Question",name,acceptedAnswer:{"@type":"Answer",text}}));
  if(opts.project){const project=projects.find(p=>id==="work/"+p.id);page.mainEntity={"@type":"CreativeWork",name:project.title,description:desc,creator:ref("studio"),image:cover,url,genre:project.type}}
  return {"@context":"https://schema.org","@graph":graph};
 }

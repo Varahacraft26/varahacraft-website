@@ -224,6 +224,9 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
    return {...reply(say('Add contact details in the private enquiry form below. Nothing has been sent.','Contact details neeche form mein add karein. Abhi kuch send nahi hua.'),[],[]),review:true,active:true};
   }
   if(/^(i want to see|i d like to see|show |visit |find a page|open |show me |go to |take me |see work|our services|attachments|how do you work|google review|contact us|what are your hours|about us)/.test(q)||/dikhao|kholo|खोलो/.test(q))return answer(text);
+  if(/budget calculator|per (sqm|square metre|square meter)|प्रति वर्ग मीटर|budget calculate/.test(q)){
+   return reply(say('Divide your build budget by the stall floor area. Enter your dimensions and total budget to check the allowance per square metre.','Apna build budget stall ke area se divide karein. Calculator mein size aur budget daal kar per m² amount dekhein.'),[[say('Budget calculator','Budget check karein'),'/exhibitions/stall-cost-guide/#planner'],team]);
+  }
   const configured=info.custom.find(item=>normalize(item.question)===q||(item.keywords||'').split(',').some(k=>k.trim()&&matches(q,k.trim())));
   if(configured)return reply(configured.answer,[team]);
   const call=/call ?back|call me|call (karo|kro|karna)|फोन करो|कॉल कर/.test(q);
@@ -437,6 +440,10 @@ if(typeof document!=='undefined'){
    if(activeBrief.callback&&!modelText)field('summary').value='Please call me.';
    field('contact').placeholder=activeBrief.callback?'Mobile number':'Email or mobile number';
    field('contact').inputMode=activeBrief.callback?'tel':'text';
+   field('arrival').checked=false;
+   review.querySelector('.orbit-company').textContent=hi?'Company ka naam (optional)':'Company (optional)';
+   review.querySelector('#orbit-source').hidden=!window.vcArrival;
+   review.querySelector('#orbit-source span').textContent=(hi?'Main website par kaise aaya, share karein · ':'Share my arrival source · ')+(window.vcArrival||'');
    field('agree').checked=false;
    review.querySelector('h3').textContent=activeBrief.callback?(hi?'Callback ki request':'Request a callback'):(hi?'Apni enquiry check karein':'Review your enquiry');
    review.querySelector('.orbit-consent').textContent=hi?'Meri details VarahaCraft ko bhejein aur is enquiry par mujhse contact karein.':'I agree to share these details with VarahaCraft so the team can contact me about this enquiry.';
@@ -459,6 +466,9 @@ if(typeof document!=='undefined'){
    if(!name||!message){status.textContent='Please add your name and project details.';return}
    if(!isPhone&&(activeBrief.callback||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))){status.textContent=activeBrief.callback?'Enter a valid phone number for your callback.':'Check your phone number or email address.';field('contact').focus();return}
    const payload=leadPayload(activeBrief,name,contact,message,isPhone);
+   payload.company=field('company').value.trim();
+   payload.share=field('arrival').checked;
+   payload.source=payload.share?window.vcArrival:'';
    busy=true;sendButton.disabled=back.disabled=true;review.querySelector('fieldset').disabled=true;
    status.textContent='Sending…';
    try{

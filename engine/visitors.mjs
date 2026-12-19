@@ -64,7 +64,7 @@ async function visitor(req,repo,path){
   if(files.reduce((sum,f)=>sum+f.size,0)>25*MB)return fail('The total attachment limit is 25 MB.',413);
   const visitor=await clientKey(req,900000,now,repo.platform)||'shared-'+Math.floor(now/900000);
   const id=(9999999999999-now)+'-'+crypto.randomUUID(),token=crypto.randomUUID();
-  const record={id,token,created:now,name,reply,phone,company:clean(v.company,90),summary,service:clean(v.service,200),files,ref:'VC-'+id.slice(14,22).toUpperCase(),journey:v.share===true&&Array.isArray(v.journey)?v.journey.filter(validPath).slice(-20):[]};
+  const record={id,token,created:now,name,reply,phone,source:v.share===true&&sources.includes(v.source)?v.source:'',company:clean(v.company,90),summary,service:clean(v.service,200),files,ref:'VC-'+id.slice(14,22).toUpperCase(),journey:v.share===true&&Array.isArray(v.journey)?v.journey.filter(validPath).slice(-20):[]};
   if(!await repo.openBrief(record,visitor))return fail('Too many attempts. Please try again in 15 minutes.',429);
   return json({id,token,chunk});
  }

@@ -30,7 +30,11 @@ const entries=new Map([
     heading('Creative services',({web:'Website design & development',ugc:'UGC video production',cgi:'3D product animation & CGI ads',print:'Large format printing & installation',brand:'Brand identity & logo design'})[s.id]||s.name,s.summary)+`<section class="wrap local-grid">
     <div><img src="${s.photo}" alt="${s.alt||s.name}" style="object-position:${s.focus||'center'}" fetchpriority="high"></div>
     <div>${label("Project scope")}<h2>What we <em>deliver.</em></h2><p>${s.output}.</p>${s.skills?`<p>${s.skills}</p>`:""}
-    <h3>${question}</h3><p>${answer}</p>${more}<h3>What to send for a quote</h3><p>${brief}</p>
+    <h3>${question}</h3><p>${answer}</p>${more}${({
+ ugc:'<h3>What should a UGC video production agency quote separately?</h3><p>Ask for the number of hooks, languages, creator fees, editing rounds and paid ad usage period. For a test campaign, compare two opening lines against the same product demo and call to action.</p>',
+ cgi:'<h3>Can CGI production start without a CAD file?</h3><p>Share front, side and back photos, measurements and label artwork. Ask for modelling as a separate item so you can reuse the approved model across product films and social ads.</p>',
+ web:'<h3>What should a lead generation website include?</h3><p>Give each service a clear page, show relevant examples and let visitors share a brief on mobile. Track submitted enquiries separately from WhatsApp clicks to see which campaigns bring actual requests.</p>'
+ })[s.id]||''}<h3>What to send for a quote</h3><p>${brief}</p>
     ${cta("Start a brief","/contact/?service="+s.id)}</div></section>`+
     `<section class="wrap studio-work block-space"><div class="section-head"><h2>${related.length?'Related <em>work.</em>':'Our <em>services.</em>'}</h2><a class="btn outline" href="/services/">All services</a></div>${related.length?workGrid(related):''}</section>`,
     {cover:s.photo,service:s.id});

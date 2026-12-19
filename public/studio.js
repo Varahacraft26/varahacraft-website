@@ -207,13 +207,18 @@ const ribbon=one('.vc-ribbon');
  const from=previous?.hostname?.replace(/^www\./,'');
  const campaign=new URLSearchParams(location.search);
  const gbp=campaign.get('utm_source')==='google'&&campaign.get('utm_medium')==='organic'&&campaign.get('utm_campaign')==='gbp';
- const source=gbp?'Google Business Profile':from&&Object.hasOwn(aiHosts,from)?aiHosts[from]:previous?(labels[key]||'Other'):'Direct';
+ const tag=campaign.get('utm_source')?.toLowerCase();
+ const tagged=Object.hasOwn(aiHosts,tag)?aiHosts[tag]:Object.hasOwn(labels,tag)?labels[tag]:'';
+ const source=gbp?'Google Business Profile':tagged?tagged:from&&Object.hasOwn(aiHosts,from)?aiHosts[from]:previous?(labels[key]||'Other'):'Direct';
  const send=info=>fetch('/api/visit/',{method:'POST',credentials:'same-origin',keepalive:true,referrerPolicy:'origin',headers:{'Content-Type':'application/json','x-vc-form':'1'},body:JSON.stringify({path:route,...info})}).catch(()=>{});
  function updateTracking(){
   let first=false,journey=[];
+  window.vcArrival=entry||tagged?source:'';
   const allowed=consent==='yes';
   try{
    if(allowed){
+    if(window.vcArrival)sessionStorage.setItem('vc-arrival',window.vcArrival);
+    else window.vcArrival=sessionStorage.getItem('vc-arrival')||'';
     const date=new Date(Date.now()+19800000).toISOString().slice(0,10);
     first=localStorage.getItem('vc-day')!==date;
     localStorage.setItem('vc-day',date);
@@ -221,7 +226,7 @@ const ribbon=one('.vc-ribbon');
     journey=[...new Set([...old,route])].slice(-20);
     sessionStorage.setItem('vc-paths',JSON.stringify(journey));
    }else{
-    localStorage.removeItem('vc-day');sessionStorage.removeItem('vc-paths');
+    localStorage.removeItem('vc-day');sessionStorage.removeItem('vc-paths');sessionStorage.removeItem('vc-arrival');
    }
   }catch{}
   window.studioJourney=journey;

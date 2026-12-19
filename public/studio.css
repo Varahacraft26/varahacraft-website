@@ -1052,3 +1052,8 @@ body:has(#bot-chat[open]) .vc-track{animation-play-state:paused!important}
 #orbit-review button[type=submit],.bot-actions button{color:var(--gold-ink);background:var(--gold);font-weight:600}
 #bot-chat .bot-actions:empty{display:none}
 #orbit-review .orbit-wa{margin-top:13px;font-size:.86rem;color:var(--gold)}
+
+.hero-copy #intro-title{font-size:min(4.1vw,8svh,76px);line-height:1.075;letter-spacing:-.044em}
+@media(max-width:760px){.hero-copy #intro-title{font-size:min(8.2vw,6.3svh);line-height:1.12}}
+#budget-result{display:block;line-height:1.5;color:var(--gold);font-size:1rem;margin:.5rem 0}
+.expo-feature .cost-link{display:inline-flex;margin-top:1rem}

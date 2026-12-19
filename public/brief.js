@@ -162,7 +162,7 @@ const selectedFiles=[],picker=get('#client-files'),drop=get('#drop-area'),MB=102
       'Could you share the next steps and an estimate?'].filter(Boolean).join('\n\n');
 session=null;
     const share=get('#share-journey').checked&&!get('#share-pages').hidden;
-    payload={name,reply,phone,summary,service:serviceNames,company,website:fields.get('website'),files:selectedFiles.map(({name,size})=>({name,size})),share,journey:share?window.studioJourney:[]};
+    payload={name,reply,phone,summary,service:serviceNames,company,website:fields.get('website'),files:selectedFiles.map(({name,size})=>({name,size})),share,source:share?window.vcArrival:'',journey:share?window.studioJourney:[]};
     get('#shared-pages').hidden=!share;get('#shared-pages').textContent=share?'Shared pages · '+payload.journey.join(', '):'';
     sendStatus.textContent='';drawFiles(true);
     get('#summary-text').textContent=summary;
