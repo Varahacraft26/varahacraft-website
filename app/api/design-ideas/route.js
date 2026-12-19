@@ -67,7 +67,9 @@ export async function POST(request) {
       return json({ error: 'Please remove contact details, links or private information.' }, 400);
     }
 
-    const token = process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
+    // Vercel injects the current deployment OIDC token into each Function request header.
+    // VERCEL_OIDC_TOKEN is primarily for local development; keep it as a fallback.
+    const token = request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
     if (!token) {
       console.error('Orbit AI Gateway authentication is not configured.');
       return json({ error: 'AI service is temporarily unavailable. Please use the studio guide or contact the team.' }, 503);
