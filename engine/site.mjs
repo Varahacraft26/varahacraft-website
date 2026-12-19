@@ -4,7 +4,7 @@ import {visitor,office} from './visitors.mjs';
 import {initial,validate,upgrade,removeProject} from './model.mjs';
 import {render} from './render.mjs';
 import {sitemap} from './editorial.mjs';
-const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css?v=studio17"><script defer src="/admin.js?v=studio17"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
+const shell=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101113"><title>Website editor | VarahaCraft</title><link rel="icon" href="/assets/logo.png"><link rel="stylesheet" href="/admin.css?v=studio18"><script defer src="/admin.js?v=studio18"></script></head><body><div id="app"><p class="loading">Opening the studio…</p></div><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div></body></html>`;
 const filetypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif","image/gif":"gif","video/mp4":"mp4","video/webm":"webm"};
 const locked={"X-Robots-Tag":"noindex, nofollow","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>Response.json(data,{status,headers:locked});

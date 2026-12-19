@@ -9,7 +9,7 @@ function makeGuide(info,path){
  const list=locations.map(l=>l.name).join(', ');
  const talk=['WhatsApp','https://wa.me/'+info.number];
  const team=['Contact the studio','/contact/'];
- const basic=['Our services','Plan a stall','Get a quote','See work'];
+ const basic=['Request a quote','Plan a stall','Request callback','Our services','See work','Hindi'];
  const cityOptions=locations.map(l=>l.name);
  let service=services.find(s=>s.href===path)||(path.startsWith('/exhibitions/')?byId('exhibition'):null);
  let city=locations.find(c=>path==='/exhibitions/'+c.id+'/'),size='',sides='',hindi=false;
@@ -141,7 +141,200 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   if(/brief|how.*start|book|start a project/.test(q))return reply(say('Choose a goal, describe your project and attach any references. You can review everything before sending.','Form mein goal select karein, details aur references add karke submit karein.'),[brief,wa]);
   return reply(say('I don’t have a confirmed answer for that. The studio can help directly, or you can pick a topic below.','Is sawaal ka confirmed jawab mere paas nahi hai. Aap team se directly baat kar sakte hain.'),[wa,team]);
  }
- return {answer,basic};
+ // All project context stays in this instance. Only the reviewed brief can be sent.
+ let initialNote='',goal='',details='',when='',budget='',step='',venue='',preference='',scope='';
+ const samples={
+  web:['website development','business site','online store','landing page','ecommerce','websait','website banwani hai','वेबसाइट बनवानी है'],
+  exhibition:['exhibition stall','expo booth','exibition','stall fabrication','stall designing','exibishan','स्टॉल बनवाना है'],
+  brand:['brand identity','logo design','packaging design','branding'],
+  print:['printing installation','signboard','vinyl','hoardings'],
+  graphics:['graphic design','social media creatives','company profile','brochures','catalogue'],
+  ugc:['ugc ads','creator reel','influencer videos','user generated content'],
+  motion:['motion graphics','explainer animation','animated logo'],
+  cgi:['cgi video','product animation','3d product film','3d render']
+ };
+ // Character trigrams allow spelling variations without sending text to a cloud API.
+ const grams=t=>{const s=' '+normalize(t)+' ',set=new Set();for(let i=0;i<s.length-2;i++)set.add(s.slice(i,i+3));return set};
+ const bank=Object.entries(samples).flatMap(([key,terms])=>terms.map(t=>[key,grams(t)]));
+ function nearest(q){
+  let best=.65,found;
+  for(const phrase of [q,...q.split(' ').filter(t=>t.length>=6)]){
+   const g=grams(phrase);
+   for(const [key,ref] of bank){
+    let common=0;for(const t of g)if(ref.has(t))common++;
+    const score=2*common/(g.size+ref.size);
+    if(score>best){best=score;found=byId(key)}
+   }
+  }
+  return found;
+ }
+ const say=(en,hi)=>hindi?hi:en;
+ const summary=()=>[service?.name,city?.name,size,sides,scope,venue,initialNote,details,when&&'Timeline: '+when,budget&&'Budget: '+budget,preference&&'Callback: '+preference].filter(Boolean).join('\n');
+ const context=()=>({summary:summary(),hindi,service:service?.name||'General enquiry',callback:goal==='call'});
+ const salesLinks=()=>[['WhatsApp','https://wa.me/'+info.number+'?text='+encodeURIComponent('Hi '+brand+', '+(goal==='call'?'please call me back.':'please share a quote.')+'\n'+summary())]];
+ function next(prefix=''){
+  const stall=service?.id==='exhibition';
+  const prompt=(key,en,hi,options=[])=>{
+   step=key;
+   let links=[];
+   if(stall&&city?.id&&size&&sides&&['scope','details'].includes(key)){
+    const [w,,d,u]=size.split(' '),factor=u==='ft'?.3048:1;
+    if(+w*factor>=.5&&+d*factor>=.5&&/^[1-4]/.test(sides)){
+     const params=new URLSearchParams({width:String(+(w*factor).toFixed(1)),depth:String(+(d*factor).toFixed(1)),sides:sides[0]});
+     links.push(['3D preview','/exhibitions/'+city.id+'/?'+params+'#planner']);
+    }
+   }
+   return {...reply([prefix,say(en,hi)].filter(Boolean).join('\n\n'),links,options),active:true};
+  };
+  if(goal==='call'&&!preference)return prompt('call','When would you like a call? Add a time in IST or choose below.','Call kab chahiye? IST mein time bata dein.', ['Morning','Afternoon','Any working hour']);
+  if(goal!=='call'&&!service)return prompt('service','What do you need a quote for?','Kis service ka quote chahiye?',services.map(v=>v.short));
+  if(stall&&goal!=='call'){
+   if(!city)return prompt('city','Which city is the event in?','Exhibition kis city mein hai?',cityOptions);
+   if(!size)return prompt('size','What is the stall width × depth? I’ll assume metres unless you specify feet.','Stall ka size kya hai? Metres mein likhein ya ft bata dein.',['6 × 4 m','8 × 5 m','Not sure']);
+   if(!sides)return prompt('sides','How many sides face an aisle?','Kitni sides open hain?',['1 open side','2 open sides','3 open sides','4 open sides','Not sure']);
+   if(!scope)return prompt('scope','What should we handle for you?','Kis kaam ke liye quote chahiye?',['Design and fabrication','Design only','Branding only','Fabrication only']);
+  }
+  if(!details&&goal!=='call'){
+   const prompts={
+    exhibition:['Any venue, products or layout needs?','Venue, products ya layout ki koi requirement?', ['Meeting space','Product displays','Machine demo']],
+    web:['What does the website need to do?','Website ka main goal kya hai?', ['Get leads','Sell products','Show my portfolio']],
+    ugc:['Which product, language and number of videos?','Product, language aur kitne videos chahiye?',[]],
+    brand:['What is your business and what needs designing?','Business kis type ka hai aur kya design karwana hai?', ['Logo','Packaging','Full brand identity']],
+    cgi:['What should the film show and how long should it be?','Kis product ki film aur kitne seconds ki?',[]],
+    print:['What needs printing? Include measurements and installation city.','Kya print karwana hai? Size aur city bhi bata dein.',[]]
+   };
+   const [en,hi,opts]=prompts[service.id]||['What do you want us to create?','Aap kya banwana chahte hain?',[]];
+   return prompt('details',en,hi,[...opts,'Skip']);
+  }
+  if(!when&&goal!=='call')return prompt('when',stall?'What are the event dates?':'When do you need it?',stall?'Event ki dates kya hain?':'Kab tak chahiye?',['Not decided']);
+  if(!budget&&goal!=='call')return prompt('budget','Any budget in mind? This is optional.','Koi budget range sochi hai? Ye optional hai.',['Skip']);
+  step='review';
+  return {...reply([prefix,summary(),say('You can edit the brief and add contact details before sending.','Bhejne se pehle details check aur edit kar sakte hain.')].filter(Boolean).join('\n\n'),salesLinks(),[]),active:true,review:true};
+ }
+ function converse(raw){
+  const text=raw.trim().slice(0,400);
+  const q=normalize(text.replace(/[०-९]/g,n=>String('०१२३४५६७८९'.indexOf(n))));
+  if(/[\u0900-\u097f]|\b(mujhe|chahiye|chaiye|banwana|banwani|karna|hai|kro|hindi|btao|kitna|kitne|chahie|ke liye)\b/.test(q))hindi=true;
+  if(q==='english')hindi=false;
+  if(/^(cancel|stop|bas|rehne do|cancel enquiry|बंद करो)$/.test(q)){initialNote=goal=step=details=when=budget=venue=scope=preference=size=sides='';service=city=null;return reply(say('Enquiry cancelled. Nothing was sent.','Enquiry cancel ho gayi. Kuch nahi bheja gaya.'))}
+  if(/^(hindi|english|हिन्दी|हिंदी)$/.test(q)&&goal)return next();
+  if(/\b(password|passcode|otp|cvv|aadhaar)\b/i.test(q))return reply(say('Please leave out passwords, codes and identity numbers.','Password, OTP ya ID number share na karein.'));
+  if(/@|(?:\d[\s.()+-]*){9}/.test(text)&&!/^\d{1,2}[./-]\d{1,2}/.test(text)){
+   if(!goal)goal='quote';
+   return {...reply(say('Add contact details in the private enquiry form below. Nothing has been sent.','Contact details neeche form mein add karein. Abhi kuch send nahi hua.'),[],[]),review:true,active:true};
+  }
+  if(/^(i want to see|i d like to see|show |visit |find a page|open |show me |go to |take me |see work|our services|attachments|how do you work|google review|contact us|what are your hours|about us)/.test(q)||/dikhao|kholo|खोलो/.test(q))return answer(text);
+  const configured=info.custom.find(item=>normalize(item.question)===q||(item.keywords||'').split(',').some(k=>k.trim()&&matches(q,k.trim())));
+  if(configured)return reply(configured.answer,[team]);
+  const call=/call ?back|call me|call (karo|kro|karna)|फोन करो|कॉल कर/.test(q);
+  const quote=/how much|banva|bnwa|bnva|\b(quote|quotation|estimate|enquiry|inquiry|pricing|cost|budget|price|charges|rate|kitna|kitne|kharcha|chahiye|chaiye|chahie|banwana|banwani|need|want|looking for|plan a stall|get leads)\b|बनवा|चाहिए|कीमत|खर्च|कोटेशन/.test(q);
+  const asking=/\?|^how |^what |^can you|^do you|\bkya\b|kaise|क्या|कैसे/.test(text.toLowerCase());
+  const fee=/how much|cost|price|charges|kitna|kitne|खर्च|कीमत|pricing/.test(q);
+  const skip=/^(skip|not sure|not decided|pata nahi|nahi pata|later|tbd|unknown)$/.test(q);
+  let chosen=services.find(v=>matches(q,v.short)||matches(q,v.name))||byId(Object.keys(aliases).find(k=>aliases[k].test(q)));
+  if(!chosen&&(quote||step==='service'||!goal))chosen=nearest(q);
+  if(!goal&&!quote&&!call&&/^(hi|hello|hey|namaste|hindi|english|हिंदी|नमस्ते)$/.test(q))return reply(say('What are you planning? I can help with a stall, a website, ads or a callback.','Namaste! Stall, website, ads ya branding mein kya chahiye? Main aapki enquiry team tak bhi pahuncha sakta hoon.'));
+  if(/^(?:don't|do not|no|not interested|nahi chahiye|cancel|stop)\b/.test(text.toLowerCase()))return converse('cancel');
+  if(!goal&&!call&&!quote&&!chosen&&!/\d\s*x\s*\d/.test(q))return answer(text);
+  if(!goal&&!call&&!quote&&asking)return answer(text);
+  if(!goal&&!call&&!quote&&/service|example|portfolio|idea|process|showreel|pricing guide|360|planner|faq|cost guide|how do|work sample|WhatsApp/i.test(q))return answer(text);
+  if(!call&&goal&&/^(whatsapp|talk to team|team se baat|human|agent)$/.test(q))return {...reply(say('Your draft will open in WhatsApp. Tap Send there to share it.','WhatsApp mein draft khulega. Bhejne ke liye wahan Send dabayein.'),salesLinks(),['Continue enquiry']),active:true};
+  if(!call&&goal&&/^(hi|hello|namaste|hey|help|ok|okay|yes|haan|thanks|thank you)$/.test(q))return next();
+  if(!goal&&/^(get a quote|request a quote)$/.test(q)&&!service){goal='quote';return next()}
+  if(!goal&&!call&&!quote&&/idea|sample|examples|showreel|portfolio|process|360|what should i send|documents|hours|payment|timing/.test(q))return answer(text);
+  if(goal&&!call&&!fee&&(asking&&!quote||/^(prices|timeline|working hours|process|see examples|your address|office hours|how long|what is included|phone|contact|address|when are you open)/.test(q))){
+   const prev=[service,city,size,sides];const out=answer(text);[service,city,size,sides]=prev;
+   if(!out.navigate)return {...out,active:true,options:['Continue enquiry']};
+  }
+  if(q==='continue enquiry')return next();
+  if(goal==='call'&&/quote|quotation/.test(q)){goal='quote';step='';preference=''}
+  if(!goal&&service&&service.id!=='exhibition'&&/\b(?:stall|booth|exhibition)\b/.test(q))chosen=byId('exhibition');
+  if(chosen&&(!service||!goal||step==='service'||/instead|switch to|change service|actually/.test(q))){
+   if(service?.id!==chosen.id){city=null;size=sides=scope=venue=initialNote=details=when=budget=''}
+   service=chosen;
+  }
+  goal=call?'call':goal||'quote';
+  const before=step;
+  const town=locations.filter(c=>matches(q,c.name)).sort((a,b)=>b.name.length-a.name.length)[0]||locations.find(c=>cityAlias[c.id]?.test(q));
+  const dim=q.match(/(\d{1,3}(?:\.\d+)?)\s*(?:m|ft|feet|metres?|meters?)?\s*(?:x|by|बाय)\s*(\d{1,3}(?:\.\d+)?)/);
+  if(!service&&(town||dim))service=byId('exhibition');
+  const stall=service?.id==='exhibition';
+  let captured=false;
+  if(stall){
+   if(town){city=town;captured=true}
+   if(dim){
+    const w=+dim[1],d=+dim[2],u=/feet|foot|ft\b|फीट|[′']/.test(text.toLowerCase())?'ft':'m';
+    if(!w||!d||w>200||d>200)return next('Please check the stall dimensions.');
+    size=w+' × '+d+' '+u+' = '+Number((w*d).toFixed(2))+' '+u+'²';captured=true;
+   }
+   const count=q.replace(/\bone\b|एक/g,'1').replace(/\btwo\b|दो/g,'2').replace(/\bthree\b|तीन/g,'3').replace(/\bfour\b|चार/g,'4');
+   const open=count.match(/([1-4])\s*(?:open |ओपन |खुली )?(?:sides?|साइड)/)||count.match(/(?:sides?|open)\s*([1-4])$/)||(before==='sides'&&count.match(/^([1-4])(?: open)?$/));
+   if(open||/corner booth|corner stall|island stall/.test(q)){const n=open?.[1]||(/island/.test(q)?'4':'2');sides=n+' open side'+(n==='1'?'':'s');captured=true}
+   const venueMatch=q.match(/bharat mandapam|yashobhoomi|india expo (?:centre|mart)|biec|hitex|nesco|pragati maidan/i);
+   if(venueMatch){venue=venueMatch[0].toUpperCase();captured=true}
+   if(/branding only|only branding|sirf branding|graphics only|existing stall/.test(q))scope='Branding only';
+   else if(/design only|only design|sirf design/.test(q))scope='Design only';
+   else if(/fabrication only|only fabrication|sirf fabrication/.test(q))scope='Fabrication only';
+   else if(/fabricat|full build|turnkey/.test(q))scope='Design and fabrication';
+   if(skip&&before==='size')size='Size to confirm';
+   if(skip&&before==='sides')sides='Open sides to confirm';
+  }
+  const money=text.match(/(?:₹|rs\.?|inr|budget(?: is| of)?)\s*[:=]?\s*[\d,.]+\s*(?:k|lacs?|lakhs?|लाख)?|\b[\d.]+\s*(?:k|lacs?|lakhs?|लाख)(?![a-z])/i);
+  const date=text.match(/\b\d{1,2}(?:\s*[-–]\s*\d{1,2})?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+20\d\d)?\b|\b\d{1,2}[./-]\d{1,2}[./-](?:20)?\d{2}\b|next (?:week|month)|\d+\s*(?:days?|weeks?|din)\b/i);
+  if(money){budget=money[0];captured=true}
+  if(date){when=date[0];captured=true}
+  if(stall&&city&&!city.id&&town)city=town;
+  if(goal==='call'){
+   if(before==='call'||/\d\s*(?:am|pm)|morning|afternoon|evening|सुबह|शाम/.test(q))preference=text;
+  }else if(!asking&&!fee){
+   if(before==='details'&&!dim&&!money&&!date&&(!stall||!town||/hitex|biec|expo mart|pragati|yashobhoomi|mandapam|nesco/.test(q)))details=skip?'Details to discuss':text;
+   if(before==='when'&&!captured){
+    if(skip||/\d|week|month|today|tomorrow|monday|friday|soon|urgent|asap|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mahina|din|kal|agle|jaldi|दिन|मही|हफ्त|कल/.test(q))when=skip?'To confirm':text;
+    else details=[details,text].filter(Boolean).join(' · ').slice(-650);
+   }
+   if(before==='budget'&&!captured)budget=skip?'Open to suggestions':text;
+   if(before==='scope'&&!scope&&!captured)scope=text;
+   if(before==='city'&&!town&&!captured&&!chosen){city={name:text+' (availability to confirm)'};return next(say('Our team will need to confirm availability there.','Wahan ki availability team se confirm karni hogi.'))}
+  }
+  if(!before&&!services.some(v=>matches(v.short,q))&&text.length>15&&!call&&!asking&&q!=='request a quote'&&q!=='get a quote'&&q!=='request callback'&&!skip&&chosen&&!stall){
+   initialNote='Initial request: '+text;
+   if(/skincare|cosmetic|bakery|real estate|pharma|clothing|furniture|\d+ (videos?|pages?|reels?)|online store|e commerce|ecommerce|hotel|restaurant/.test(q))details='Scope as above';
+  }
+  if(stall&&/meeting|storage|led|light|machine|counter|product display|shelves|kiosk|tv|table|chairs|furniture|sofa|cabin|room|केबिन|स्टोर/.test(q)&&!asking&&!details)details=text;
+  let advice='';
+  if(!before&&service?.id==='web')advice=say('For enquiries, start with a focused page and a short form. For online sales, plan a catalogue and checkout.','Enquiries ke liye landing page aur short form kaafi ho sakte hain. Online sale ke liye catalogue aur checkout chahiye.');
+  if(!before&&service?.id==='ugc')advice=say('We can plan the hook, creator script and vertical edits around your product.','Product ke hisaab se hook, creator script aur vertical edits plan kar sakte hain.');
+  if(stall&&size&&sides&&['city','size','sides',''].includes(before)){
+   const idea=({1:['Keep a clear entrance with the counter on one side.','Entry clear rakhein aur counter side mein rakhein.'],2:['Keep the corner open and use the rear wall for product displays.','Corner khula rakhein aur product display back wall par rakhein.'],3:['A central demo area lets buyers approach from three aisles.','Centre mein demo rakhein taaki teen taraf se visitors aa sakein.'],4:['A central display with low counters keeps all four approaches visible.','Beech mein display aur low counters se chaaron taraf se visibility rahegi.']})[sides[0]];
+   if(idea)advice=[city?.name,size,sides].filter(Boolean).join(' · ')+'\n'+say(...idea);
+  }
+  const prefix=fee?say('The team prices each brief individually. I can gather the details for a quote.','Team brief dekhkar price batayegi. Main quote ke liye details le leta hoon.'):before==='city'&&city?.id?say('Yes, we cover '+city.name+'.',city.name+' mein hum kaam karte hain.'):'';
+  return next([prefix,advice].filter(Boolean).join('\n'));
+ }
+ return {answer,basic,converse,context};
+
+}
+function leadPayload(brief,name,reply,message,phone){
+ return {name,reply,phone:phone?reply:'',service:'Orbit · '+(brief.callback?'Callback · ':'')+brief.service,summary:(brief.callback?'Callback requested':'Quote requested')+' via Orbit\n'+message,files:[],share:false,journey:[],website:''};
+}
+async function submitOrbit(payload,receipt,send){
+ const body=JSON.stringify(payload);
+ const request=async(action,session)=>{
+  const path='/api/enquiries/'+action+'/'+(session?'?id='+encodeURIComponent(session.id):'');
+  const r=await send(path,{method:'POST',headers:{'X-VC-Form':'1','Content-Type':'application/json','X-VC-Upload':session?.token||''},body:session?null:body,signal:AbortSignal.timeout(18000)});
+  const result=await r.json().catch(()=>null);
+  if(!r.ok||!result){
+   if(r.status===410||r.status===403)receipt.session=null;
+   throw Error(result?.error||'Could not confirm delivery. Please retry.');
+  }
+  return result;
+ };
+ if(!receipt.session||receipt.body!==body){
+  receipt.session=await request('start');receipt.body=body;
+ }
+ const result=await request('finish',receipt.session);
+ if(!result.done||!result.ref)throw Error('Could not confirm delivery. Please retry.');
+ return result.ref;
 }
 if(typeof document!=='undefined'){
  const launcher=document.querySelector('.bot-launch'),panel=document.querySelector('#bot-chat');
@@ -215,13 +408,73 @@ if(typeof document!=='undefined'){
     }
     if(reply.isConnected&&aiMode)lastQuestion=text;
    }catch{
-    reply.textContent='AI is unavailable. Studio guide · '+guide.answer(text).text;
+    reply.textContent='Studio guide · '+guide.answer(text).text;
    }
    const actions=el('div','bot-actions',''),link=el('a','','Request a quote');
    link.href='/contact/';actions.append(link);reply.append(actions);
    if(reply.isConnected)stream.scrollTop=reply.offsetTop-16;
   }
+  const review=panel.querySelector('#orbit-review'),reviewButton=panel.querySelector('#orbit-quote');
+  const status=review.querySelector('output'),sendButton=review.querySelector('[type=submit]'),back=review.querySelector('[type=button]');
+  const field=key=>review.elements.namedItem(key);
+  let busy=false,receipt=null,activeBrief=null;
+  function hideReview(){
+   review.hidden=true;stream.hidden=form.hidden=false;
+   for(const b of panel.querySelectorAll('#bot-tools button,#bot-reset'))b.disabled=false;
+   fitKeyboard();
+  }
+  function openReview(){
+   if(busy||!review.hidden)return;
+   activeBrief=guide.context();
+   const hi=activeBrief.hindi;
+   const modelText=activeBrief.summary||'';
+   if(review.dataset.last!==modelText||!field('summary').value)field('summary').value=modelText;
+   review.dataset.last=modelText;
+
+   const draft=review.querySelector('.orbit-wa');
+   draft.href='https://wa.me/'+info.number;
+   draft.onclick=()=>{draft.href='https://wa.me/'+info.number+'?text='+encodeURIComponent((activeBrief.callback?'Please call me back. ':'Please send a quote. ')+field('summary').value.trim())};
+   if(activeBrief.callback&&!modelText)field('summary').value='Please call me.';
+   field('contact').placeholder=activeBrief.callback?'Mobile number':'Email or mobile number';
+   field('contact').inputMode=activeBrief.callback?'tel':'text';
+   field('agree').checked=false;
+   review.querySelector('h3').textContent=activeBrief.callback?(hi?'Callback ki request':'Request a callback'):(hi?'Apni enquiry check karein':'Review your enquiry');
+   review.querySelector('.orbit-consent').textContent=hi?'Meri details VarahaCraft ko bhejein aur is enquiry par mujhse contact karein.':'I agree to share these details with VarahaCraft so the team can contact me about this enquiry.';
+   sendButton.textContent=hi?'Enquiry bhejein':'Send enquiry';
+   back.textContent=hi?'Chat par wapas':'Back to chat';
+   status.textContent='';
+   for(const b of panel.querySelectorAll('#bot-tools button,#bot-reset'))b.disabled=true;
+   stream.hidden=form.hidden=true;review.hidden=false;review.scrollTop=0;
+   review.querySelector('h3').focus({preventScroll:true});
+  }
+  reviewButton.onclick=openReview;
+  review.addEventListener('input',e=>{if(e.target!==field('agree'))field('agree').checked=false});
+  back.onclick=()=>{if(!busy){hideReview();input.focus()}};
+  review.onsubmit=async event=>{
+   event.preventDefault();
+   if(busy||review.hidden||!field('agree').checked)return;
+   if(document.body.hasAttribute('data-draft')||top!==self){status.textContent='Please use the live website to send an enquiry.';return}
+   const name=field('client').value.trim(),contact=field('contact').value.trim(),message=field('summary').value.trim();
+   const isPhone=/^\+?[\d ()-]+$/.test(contact)&&/^\d{7,15}$/.test(contact.replace(/\D/g,''));
+   if(!name||!message){status.textContent='Please add your name and project details.';return}
+   if(!isPhone&&(activeBrief.callback||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))){status.textContent=activeBrief.callback?'Enter a valid phone number for your callback.':'Check your phone number or email address.';field('contact').focus();return}
+   const payload=leadPayload(activeBrief,name,contact,message,isPhone);
+   busy=true;sendButton.disabled=back.disabled=true;review.querySelector('fieldset').disabled=true;
+   status.textContent='Sending…';
+   try{
+    receipt??={};
+    const ref=await submitOrbit(payload,receipt,fetch);
+    const result=el('div','bot-reply',activeBrief.hindi?'Enquiry team ko mil gayi. Reference '+ref:'Your enquiry reached the studio. Reference '+ref);
+    const row=el('div','bot-actions',''),follow=el('a','','Follow up on WhatsApp');
+    follow.href='https://wa.me/'+info.number+'?text='+encodeURIComponent('Hi, I’m following up on enquiry '+ref);
+    follow.target='_blank';follow.rel='noopener noreferrer';row.append(follow);result.append(row);
+    review.reset();delete review.dataset.last;receipt=null;hideReview();start();log.append(result);stream.scrollTop=stream.scrollHeight;
+   }catch(err){
+    status.textContent=err.message||'Could not confirm delivery. Please retry.';
+   }finally{busy=false;sendButton.disabled=back.disabled=false;review.querySelector('fieldset').disabled=false}
+  };
   const start=()=>{
+   review.reset();delete review.dataset.last;receipt=null;
    mode(false);
    guide=getGuide();input.value='';
    while(log.childElementCount>1)log.lastElementChild.remove();
@@ -231,8 +484,9 @@ if(typeof document!=='undefined'){
   function ask(text){
    if(!text.trim())return;
    if(text==='Find a page')mode(false);
+   if(aiMode&&/quote|call ?back|enquir|quotation|contact|whatsapp/i.test(text))mode(false);
    if(aiMode)return brainstorm(text);
-   const msg=el('div','bot-user',text),res=guide.answer(text);
+   const res=guide.converse(text),msg=el('div','bot-user',/@|(?:\d[\s.()+-]*){9}|password|passcode|\botp\b|cvv/i.test(text)?'Private details hidden':text);
    if(res.navigate){
     const url=new URL(res.navigate,location.origin);
     if(!document.body.hasAttribute('data-draft')&&url.origin===location.origin&&url.pathname.startsWith('/')&&!briefDirty){
@@ -251,15 +505,22 @@ if(typeof document!=='undefined'){
     const row=el('div','bot-actions','');
     for(const [title,url] of res.links){
      const a=el('a','',title);a.href=url;
-     if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer'}
+     if(url.startsWith('https:')||title==='3D preview'){a.target='_blank';a.rel='noopener noreferrer'}
      row.append(a);
     }
     bubble.append(row);
+   }
+   if(res.active){
+    const row=el('div','bot-actions',''),reviewLink=el('button','bot-choice',guide.context().hindi?'Team ko bhejein →':'Review & send →');
+    reviewLink.type='button';reviewLink.onclick=openReview;
+    for(const old of log.querySelectorAll('button'))old.remove();
+    row.append(reviewLink);bubble.append(row);
    }
    log.append(msg,bubble);
    while(log.childElementCount>31)log.children[1].remove();
    showOptions(res.options);input.value='';
    stream.scrollTop=Math.max(0,msg.offsetTop-12);
+   if(res.review){openReview();return}
    if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
   }
   form.onsubmit=e=>{e.preventDefault();ask(input.value.slice(0,400))};
@@ -278,7 +539,9 @@ if(typeof document!=='undefined'){
   launcher.onclick=()=>{
    launcher.setAttribute('aria-expanded','true');panel.showModal();fitKeyboard();
    document.dispatchEvent(new CustomEvent('scene-visibility',{detail:false}));
-   if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
+   if(res.review){openReview();return}
+   if(!review.hidden)review.querySelector('h3').focus();
+   else if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
    else panel.querySelector('#bot-close').focus({preventScroll:true});
   };
 function pilotControls(){

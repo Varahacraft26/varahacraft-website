@@ -177,7 +177,50 @@ assert.equal(new Set(pages.map(v=>v.effect)).size,39);
  }
  const guideInfo=JSON.parse(originalHome.match(/id="guide-info">(.+?)<\/script>/)[1]);
  const makeGuide=runInNewContext(readFileSync('public/orbit.js','utf8')+'\nmakeGuide',{URLSearchParams});
+ 
 const navigation=makeGuide(guideInfo,'/');
+ {
+  const run=runInNewContext(readFileSync('public/orbit.js','utf8')+'\n({leadPayload,submitOrbit})',{URLSearchParams,AbortSignal});
+  const dialog=makeGuide(guideInfo,'/');
+  assert(dialog.converse('Mujhe Greater Noida mein stall chahiye').text.includes('size'));
+  dialog.converse('6x4');
+  assert(dialog.converse('2 side open').links.some(([,url])=>url.includes('width=6&depth=4&sides=2')));
+  dialog.converse('Actually 8x5 metres');
+  dialog.converse('Design and fabrication');
+  dialog.converse('Meeting space');
+  dialog.converse('What are your opening hours?');
+  dialog.converse('21 Jan 2027');
+  assert(dialog.converse('2 lakh').review);
+  const saved=dialog.context();
+  for(const token of ['Greater Noida','40 m²','2 open sides','21 Jan 2027','Meeting space','2 lakh'])assert(saved.summary.includes(token),saved.summary);
+  assert(!saved.summary.includes('24 m²'));
+  assert(!saved.summary.includes('opening hours'));
+  const leads=[];
+  let pending,failOnce=true;
+  const temp={authorize:()=>true,openBrief:r=>{pending=r;return true},brief:()=>pending,finishBrief:r=>leads.push(r),inbox:()=>leads};
+  const call=async(path,options)=>{
+   const response=await handler(make(path,options),temp);
+   if(path.includes('finish')&&failOnce){failOnce=false;throw Error('connection lost')}
+   return response;
+  };
+  const packet=run.leadPayload(saved,'Example','test@example.org',saved.summary,false),cache={};
+  await assert.rejects(run.submitOrbit(packet,cache,call),/connection lost/);
+  const ref=await run.submitOrbit(packet,cache,call);
+  const inbox=await (await handler(make('/api/cms/inbox/'),temp)).json();
+  assert.equal(inbox.length,1);assert.equal(inbox[0].ref,ref);
+  assert(!inbox[0].token&&inbox[0].summary.includes('40 m²')&&inbox[0].service.startsWith('Orbit'));
+  assert.equal((await handler(make('/api/cms/inbox/'),{...temp,authorize:()=>false})).status,403);
+  dialog.converse('cancel');assert.equal(dialog.context().summary,'');
+  dialog.converse('Request callback');assert(dialog.converse('Afternoon').review);assert(dialog.context().callback);
+  const siteChat=makeGuide(guideInfo,'/');
+  siteChat.converse('Mujhe websait banwani hai');siteChat.converse('Online store');siteChat.converse('2 weeks');
+  assert(siteChat.converse('Skip').review&&siteChat.context().summary.includes('Website design'));
+  const h=makeGuide(guideInfo,'/');
+  h.converse('मुझे दिल्ली में ६x४ मीटर का स्टॉल चाहिए');h.converse('दो साइड ओपन');
+  assert(h.context().summary.includes('24 m²')&&h.context().summary.includes('2 open sides'));
+  assert(originalHome.includes('id="orbit-review"')&&originalHome.includes('name="agree" required')&&originalHome.includes('class="orbit-wa"'));
+  console.log('Orbit bilingual intake, corrected dimensions, privacy, consent form, callback, delivery retry and admin inbox passed.');
+ }
  const commands=[
   ['Open our work','/work/'],['Take me to the about us page','/about-us/'],['Mumbai ke stalls dikhao','/exhibitions/mumbai/'],['Delhi ka page kholo','/exhibitions/delhi-ncr/'],['Bangalore exhibitions dikhao','/exhibitions/bengaluru/'],['open hyderabad stall planner','/exhibitions/hyderabad/#planner'],['go to the contact page','/contact/'],['Open website design','/services/website-design/'],['Show me your process','/studio/#process'],['Open services','/services/'],['Open home','/'],['Open showreel','/work/studio-showreel/'],['Open cost guide','/exhibitions/stall-cost-guide/']
  ];

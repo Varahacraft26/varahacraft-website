@@ -1036,3 +1036,19 @@ body:has(#bot-chat[open]) .vc-track{animation-play-state:paused!important}
  .privacy-prompt{width:calc(100% - 20px)}
  body:has(main :is(input,textarea,select):focus):not(.lock):not(:has(dialog[open])) :is(#bot-pilot,.wa-float){visibility:visible}
 }
+#bot-chat [hidden]{display:none!important}
+#bot-tools{flex-wrap:wrap;gap:0 10px;padding-inline:12px}
+#bot-tools #orbit-quote{font-weight:600;color:var(--gold)}
+#bot-tools button:disabled{opacity:.5}
+#orbit-review{padding:16px;overflow:auto;overscroll-behavior:contain}
+#orbit-review h3{font-size:1.1rem;outline:none}
+#orbit-review fieldset{border:0;padding:0;min-width:0;margin:0}
+#orbit-review label{display:block;font-size:.85rem;line-height:1.45;color:#dfdfdf;margin:10px 0}
+#orbit-review :is(input:not([type=checkbox]),textarea){display:block;background:#1c1c1f;color:white;border:1px solid #ffffff35;padding:9px;border-radius:9px;margin-top:4px;font:400 16px/1.4 Inter,sans-serif;width:100%;resize:vertical}
+#orbit-review label.orbit-check{display:flex;gap:9px;align-items:flex-start}
+#orbit-review input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--gold)}
+#orbit-review>div{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#orbit-review output{color:var(--gold);display:block;font-size:.86rem;margin:7px 0}
+#orbit-review button[type=submit],.bot-actions button{color:var(--gold-ink);background:var(--gold);font-weight:600}
+#bot-chat .bot-actions:empty{display:none}
+#orbit-review .orbit-wa{margin-top:13px;font-size:.86rem;color:var(--gold)}

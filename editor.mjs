@@ -53,8 +53,10 @@ function renderInbox(q=''){
  const holder=$('#leads');
  holder.innerHTML=items.length?items.map(r=>{
   const contact=r.reply.includes('@')?'mailto:'+encodeURIComponent(r.reply).replace('%40','@'):'tel:'+r.reply.replace(/[^\d+]/g,'');
+  const digits=(r.phone||contact.startsWith('tel:')&&r.reply||'').replace(/\D/g,'');
+  const chat=digits.length>=10&&digits.length<=15?'https://wa.me/'+(digits.length===10?'91':'')+digits:'';
   return `<section class="panel lead"><div class="row"><div><h2>${esc(r.name)}</h2><p>${esc(r.company)}</p></div><small>${esc(r.ref)} · ${esc(fmt(r.sent))}</small></div>
-  <div class="row"><a href="${attr(contact)}">${esc(r.reply)}</a>${r.phone&&r.phone!==r.reply?'<a href="tel:'+r.phone.replace(/[^\d+]/g,'')+'">'+esc(r.phone)+'</a>':''}<span>${esc(r.service)}</span></div><details><summary>Read enquiry${r.files.length?' · '+r.files.length+' attachment'+(r.files.length===1?'':'s'):''}</summary>
+  <div class="row"><a href="${attr(contact)}">${esc(r.reply)}</a>${r.phone&&r.phone!==r.reply?'<a href="tel:'+r.phone.replace(/[^\d+]/g,'')+'">'+esc(r.phone)+'</a>':''}<span>${esc(r.service)}</span>${chat?`<a href="${chat}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`:''}</div><details><summary>Read enquiry${r.files.length?' · '+r.files.length+' attachment'+(r.files.length===1?'':'s'):''}</summary>
    <p class="summary-text">${esc(r.summary)}</p>
    ${r.journey.length?`<div class="journey"><strong>Pages shared by this client</strong><p>${r.journey.map(esc).join(' · ')}</p></div>`:''}
    ${r.files.map((f,i)=>`<a class="file-download" download="${attr(f.name)}" href="/api/cms/attachment/?id=${encodeURIComponent(r.id)}&amp;file=${i}"><span>${esc(f.name)}</span><small>Download · ${Math.ceil(f.size/1024)} KB</small></a>`).join('')}</details></section>`;
