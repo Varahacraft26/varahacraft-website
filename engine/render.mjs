@@ -5,6 +5,7 @@ import {fillHome} from './front.mjs';
 import {servicePath,servicePages} from './services.mjs';
 import {esc,un,htmlData,scriptJSON,pageHead,editorial} from './editorial.mjs';
 import {exhibitions} from './exhibitions.mjs';
+import {venues} from './venues.mjs';
 const icons={
  sparkle:'<path fill="currentColor" stroke="none" d="M12 0c1.25 8.5 3.5 10.75 12 12-8.5 1.25-10.75 3.5-12 12C10.75 15.5 8.5 13.25 0 12 8.5 10.75 10.75 8.5 12 0Z"/>',
  menu:'<path d="M3 8h18M3 16h18"/>', close:'<path d="M5 5l14 14M19 5 5 19"/>',
@@ -29,6 +30,7 @@ const flat=s=>s;
 const route=id=>id?'/'+id+'/':'/';
 export function render(state,requested='/',editing=false){
 const {studio,theme,home:order,services,projects,menu,groups,locations,gallery,questions,blocks,pages:custom}=htmlData(state);
+const venueAreas=venues.filter(([id])=>!locations.some(l=>l.id===id));
 const pages=[],fields=[];
 let html='',missing='';
 const navlinks=current=>menu.map(({label,href})=>'<a href="'+href+'" '+(route(current)===href.split("#")[0]?'aria-current="page"':'')+'>'+label+'</a>').join('');
@@ -55,7 +57,7 @@ function footer(current){return `<footer class="foot" id="footer">
     <div><h3>Contact</h3><a href="mailto:${studio.email}">${studio.email}</a><a href="tel:+${studio.number}">${studio.phone}</a><p>${studio.hours}</p></div>
     <div><h3>Connect</h3>${linkTo(wa,'WhatsApp')}${linkTo(studio.instagram,'Instagram')}${studio.linkedin?linkTo(studio.linkedin,'LinkedIn'):''}${studio.mapsUrl?linkTo(studio.mapsUrl,'Google Maps'):''}</div>
    </div>
-   <nav class="foot-areas" aria-label="Exhibition stall service areas"><a href="/exhibitions/">Exhibition stalls</a>${locations.map(l=>`<a href="/exhibitions/${l.id}/">${l.name}</a>`).join('')}</nav>
+   <nav class="foot-areas" aria-label="Exhibition stall service areas and venue guides"><a href="/exhibitions/">Exhibition stalls</a>${locations.map(l=>`<a href="/exhibitions/${l.id}/">${l.name}</a>`).join('')}${venueAreas.map(([id,name])=>`<a href="/exhibitions/${id}/">${id==='biec'?'BIEC':name}</a>`).join('')}</nav>
    <div class="foot-legal"><button class="privacy-control" type="button">Visit privacy</button><span>© 2026 ${studio.name}. All rights reserved.</span>${linkTo('/admin/','Admin portal')}</div>
   </div>
  </footer>
