@@ -213,6 +213,21 @@ const navigation=makeGuide(guideInfo,'/');
   assert.equal((await handler(make('/api/cms/inbox/'),{...temp,authorize:()=>false})).status,403);
   dialog.converse('cancel');assert.equal(dialog.context().summary,'');
   dialog.converse('Request callback');assert(dialog.converse('Afternoon').review);assert(dialog.context().callback);
+  for(const [sequence,expected] of [
+   [['Mujhe graphic design chahiye','Social media posts','10 posts','Instagram'],'Quantity: 10 posts'],
+   [['I need motion graphics','Logo animation','30 seconds','Instagram Reels','Actually 15 seconds'],'Duration: 15 seconds'],
+   [['मुझे ५ यूजीसी वीडियो चाहिए','Shampoo','Hindi','Meta ads'],'Language: hindi'],
+   [['I need a website','Get leads','Admin panel'],'Features: admin panel'],
+   [['I need branding','Logo','Bakery'],'Business: Bakery'],
+   [['I need CGI','Perfume','Still renders','Product photos'],'Assets: product photos'],
+   [['I need printing','Vinyl','8x4 ft','Noida'],'Measurements: 8x4 ft']
+  ]){
+   const bot=makeGuide(guideInfo,'/');
+   sequence.forEach(q=>bot.converse(q));
+   assert(bot.context().summary.includes(expected),bot.context().summary);
+   bot.converse('2 weeks');assert(bot.converse('Skip').review,expected);
+   bot.converse('cancel');assert.equal(bot.context().summary,'');
+  }
   const siteChat=makeGuide(guideInfo,'/');
   siteChat.converse('Mujhe websait banwani hai');siteChat.converse('Online store');siteChat.converse('2 weeks');
   assert(siteChat.converse('Skip').review&&siteChat.context().summary.includes('Website design'));

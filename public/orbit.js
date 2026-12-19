@@ -4,7 +4,7 @@ function makeGuide(info,path){
  const normalize=t=>String(t||'').toLowerCase().normalize('NFKC').replace(/[×*]/g,'x').replace(/[^\p{L}\p{M}\d.]+/gu,' ').replace(/\.(?!\d)/g,' ').trim().replace(/\s+/g,' ');
  const matches=(text,phrase)=>!!phrase&&(' '+text+' ').includes(' '+normalize(phrase)+' ');
  const cityAlias={'delhi-ncr':/delhi|dilli|noida|gurgaon|gurugram|ncr|दिल्ली|नोएडा|गुरुग्राम|yashobhoomi|pragati maidan/,mumbai:/mumbai|bombay|mombai|मुंबई|मुम्बई|बॉम्बे|nesco/,bengaluru:/bangalore|bengaluru|banglore|bengalore|biec|बेंगलुरु|बैंगलोर/,hyderabad:/hyder[aā]bad|hydrabad|hyderbad|hitex|हैदराबाद/};
- const aliases={ugc:/\bugc\b|creator ad|influencer|यूजीसी/,motion:/motion|logo animation|explainer|मोशन/,exhibition:/\bstall|booth|exhib|pavilion|stand design|trade show|fabricat|expo\b|स्टॉल|प्रदर्शनी/,web:/website|web design|landing page|ecommerce|e commerce|web development|वेबसाइट/,print:/print|signage|sign board|billboard|hoarding|vinyl|installation|प्रिंट/,cgi:/cgi|\b3d\b|render|vfx|product film|product video|product ad|product visual|सीजीआई/,graphics:/graphic|poster|brochure|flyer|social media|banner|ग्राफिक/,brand:/brand|logo|packaging|लोगो|ब्रांड/};
+ const aliases={ugc:/\bugc\b|creator ad|influencer|यूजीसी/,motion:/motion|logo animation|animated logo|animated reel|explainer|मोशन|लोगो एनिमेशन/,exhibition:/\bstall|booth|exhib|pavilion|stand design|trade show|fabricat|expo\b|स्टॉल|प्रदर्शनी/,web:/website|web design|landing page|ecommerce|e commerce|web development|वेबसाइट/,print:/print|signage|sign board|billboard|hoarding|vinyl|installation|प्रिंट/,cgi:/cgi|\b3d\b|render|vfx|product film|product video|product ad|product visual|सीजीआई/,graphics:/company profile|catalogue|पोस्टर|ब्रोशर|graphic|poster|brochure|flyer|social media|banner|ग्राफिक/,brand:/brand|logo|packaging|लोगो|ब्रांड/};
  const byId=id=>services.find(s=>s.id===id);
  const list=locations.map(l=>l.name).join(', ');
  const talk=['WhatsApp','https://wa.me/'+info.number];
@@ -143,6 +143,51 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
  }
  // All project context stays in this instance. Only the reviewed brief can be sent.
  let initialNote='',goal='',details='',when='',budget='',step='',venue='',preference='',scope='';
+ // Store each creative requirement separately so corrections replace the current answer.
+ let fields={};
+ const product=/skin\s?care|serum|sunscreen|cosmetics?|shampoo|perfume|furniture|shoes|clothing|jewellery|jewelry|food|pharma|machinery|electronics|सीरम|स्किनकेयर/;
+ const channel=/instagram(?: reels?)?|facebook|youtube(?: shorts)?|linkedin|meta ads|whatsapp|led screen|इंस्टाग्राम|यूट्यूब/;
+ const duration=/\d+(?:\.\d+)?\s*(?:seconds?|secs?|minutes?|mins?|s\b|सेकंड|मिनट)/;
+ const questionsByService={
+  graphics:[
+   ['Design',/company profile|social media (?:posts?|creatives?)|posters?|brochures?|flyers?|banners?|catalogue|पोस्टर|ब्रोशर|कैटलॉग/,'Which design do you need?','Kaunsa design chahiye?', ['Social media posts','Company profile','Brochure','Poster']],
+   ['Quantity',/\d+\s*(?:social media )?(?:posts?|creatives?|designs?|pages?|posters?|banners?|flyers?|slides?|पोस्ट|पेज)/,'How many posts, designs or pages do you need?','Kitne posts, designs ya pages chahiye?',[]],
+   ['Format',channel,'Where will you use it? For print, share the finished size.','Kahan use hoga? Print ke liye final size bata dein.', ['Instagram','LinkedIn','A4 print','WhatsApp']]
+  ],
+  motion:[
+   ['Animation',/logo animation|animated logo|explainer|kinetic typography|product launch|animated reel|लोगो एनिमेशन|एक्सप्लेनर/,'What should we animate?','Kis tarah ka animation chahiye?', ['Logo animation','Explainer','Animated reel','Product launch']],
+   ['Duration',duration,'How long should the animation run?','Animation kitne seconds ka ho?', ['10 seconds','30 seconds','60 seconds']],
+   ['Screen',channel,'Where will it play? For an LED wall, share its pixel dimensions if known.','Video kahan chalega? LED wall ka pixel size pata ho toh bata dein.', ['Instagram Reels','YouTube','LED screen']]
+  ],
+  ugc:[
+   ['Product',product,'Which product or service should the creator demonstrate?','Creator kis product ya service ka demo dega?',[]],
+   ['Videos',/\d+\s*(?:(?:ugc|यूजीसी)\s*)?(?:video ads?|videos?|reels?|ads?|वीडियो|रील|ऐड)/,'How many UGC videos do you need?','Kitne UGC videos chahiye?', ['1 video','3 videos','5 videos']],
+   ['Language',/\b(?:hinglish|hindi|english|tamil|telugu|kannada|marathi|punjabi)\b|हिंदी|हिन्दी|अंग्रेजी/,'Which language should the creator speak?','Creator kis language mein bole?', ['Hindi','English','Hinglish']],
+   ['Placement',channel,'Where will the videos run?','Ads kahan chalenge?', ['Meta ads','Instagram Reels','YouTube Shorts']]
+  ],
+  web:[
+   ['Goal',/online store|e ?commerce|sell products|get leads|lead generation|portfolio|bookings?|enquiries|लीड|ऑनलाइन स्टोर/,'What should visitors do on the website?','Website par visitors se kya karwana hai?', ['Get leads','Sell products','Portfolio','Bookings']],
+   ['Features',/payment gateway|online payments?|whatsapp chat|booking form|admin panel|contact form|product catalog(?:ue)?/,'Which features matter most?','Kaunse features zaroori hain?', ['Contact form','WhatsApp chat','Admin panel','Online payments']]
+  ],
+  brand:[
+   ['Identity',/full brand identity|logo|packaging|brand guidelines|लोगो|पैकेजिंग/,'Which branding work do you need?','Brand ke liye kya design karwana hai?', ['Logo','Packaging','Full brand identity']],
+   ['Business',product,'What does the brand sell and who buys it?','Brand kya sell karta hai aur customers kaun hain?',[]]
+  ],
+  cgi:[
+   ['Product',product,'Which product should we show in 3D?','Kis product ka 3D visual chahiye?',[]],
+   ['Output',/still renders?|product film|product animation|cutaway|3d animation|3d video/,'Do you need still renders or animation?','Still images chahiye ya animation?', ['Still renders','Product animation','Cutaway']],
+   ['Duration',duration,'How long should the film be?','Film kitne seconds ki ho?', ['15 seconds','30 seconds','60 seconds']],
+   ['Assets',/cad files?|product photos|3d model|physical sample/,'Which product references can you provide?','Product ki kaunsi files available hain?', ['CAD file','Product photos','Physical sample']]
+  ],
+  print:[
+   ['Material',/vinyl|signage|signboard|hoarding|banners?|wall graphics|विनाइल|बैनर/,'What should we print or install?','Kya print ya install karwana hai?', ['Vinyl','Signage','Banner','Wall graphics']],
+   ['Measurements',/\d+(?:\.\d+)?\s*(?:ft|m|in|cm)?\s*(?:x|by)\s*\d+(?:\.\d+)?\s*(?:ft|feet|cm|mm|metres?|inches|m|in|फीट)\b/,'What is the finished size, including units?','Final size unit ke saath bata dein, jaise 8 x 4 ft.',[]],
+   ['Installation',/greater noida|noida|delhi(?: ncr)?|mumbai|hyderabad|bengaluru|bangalore|print only|दिल्ली|मुंबई|नोएडा/,'Which city needs installation, or is it print only?','Installation kis city mein hai ya sirf print chahiye?', ['Print only',...cityOptions]]
+  ]
+ };
+ const currentQuestions=()=>questionsByService[service?.id]||[];
+ const applicable=k=>!(k==='Duration'&&fields.Output?.includes('still render'));
+ const fieldSummary=()=>currentQuestions().filter(([k])=>fields[k]&&applicable(k)).map(([k])=>k+': '+fields[k]).join('\n');
  const samples={
   web:['website development','business site','online store','landing page','ecommerce','websait','website banwani hai','वेबसाइट बनवानी है'],
   exhibition:['exhibition stall','expo booth','exibition','stall fabrication','stall designing','exibishan','स्टॉल बनवाना है'],
@@ -169,7 +214,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   return found;
  }
  const say=(en,hi)=>hindi?hi:en;
- const summary=()=>[service?.name,city?.name,size,sides,scope,venue,initialNote,details,when&&'Timeline: '+when,budget&&'Budget: '+budget,preference&&'Callback: '+preference].filter(Boolean).join('\n');
+ const summary=()=>[service?.name,city?.name,size,sides,scope,venue,initialNote,fieldSummary(),details,when&&'Timeline: '+when,budget&&'Budget: '+budget,preference&&'Callback: '+preference].filter(Boolean).join('\n');
  const context=()=>({summary:summary(),hindi,service:service?.name||'General enquiry',callback:goal==='call'});
  const salesLinks=()=>[['WhatsApp','https://wa.me/'+info.number+'?text='+encodeURIComponent('Hi '+brand+', '+(goal==='call'?'please call me back.':'please share a quote.')+'\n'+summary())]];
  function next(prefix=''){
@@ -194,17 +239,12 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
    if(!sides)return prompt('sides','How many sides face an aisle?','Kitni sides open hain?',['1 open side','2 open sides','3 open sides','4 open sides','Not sure']);
    if(!scope)return prompt('scope','What should we handle for you?','Kis kaam ke liye quote chahiye?',['Design and fabrication','Design only','Branding only','Fabrication only']);
   }
-  if(!details&&goal!=='call'){
-   const prompts={
-    exhibition:['Any venue, products or layout needs?','Venue, products ya layout ki koi requirement?', ['Meeting space','Product displays','Machine demo']],
-    web:['What does the website need to do?','Website ka main goal kya hai?', ['Get leads','Sell products','Show my portfolio']],
-    ugc:['Which product, language and number of videos?','Product, language aur kitne videos chahiye?',[]],
-    brand:['What is your business and what needs designing?','Business kis type ka hai aur kya design karwana hai?', ['Logo','Packaging','Full brand identity']],
-    cgi:['What should the film show and how long should it be?','Kis product ki film aur kitne seconds ki?',[]],
-    print:['What needs printing? Include measurements and installation city.','Kya print karwana hai? Size aur city bhi bata dein.',[]]
-   };
-   const [en,hi,opts]=prompts[service.id]||['What do you want us to create?','Aap kya banwana chahte hain?',[]];
-   return prompt('details',en,hi,[...opts,'Skip']);
+  if(currentQuestions().length&&goal!=='call'){
+   for(const [key,,en,hi,choices] of currentQuestions()){
+    if(!fields[key]&&applicable(key))return prompt('field:'+key,en,hi,[...choices,'Skip']);
+   }
+  }else if(!details&&goal!=='call'){
+   return prompt('details','Any venue, products or layout needs?','Venue, products ya layout ki koi requirement?', ['Meeting space','Product displays','Machine demo','Skip']);
   }
   if(!when&&goal!=='call')return prompt('when',stall?'What are the event dates?':'When do you need it?',stall?'Event ki dates kya hain?':'Kab tak chahiye?',['Not decided']);
   if(!budget&&goal!=='call')return prompt('budget','Any budget in mind? This is optional.','Koi budget range sochi hai? Ye optional hai.',['Skip']);
@@ -214,10 +254,13 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
  function converse(raw){
   const text=raw.trim().slice(0,400);
   const q=normalize(text.replace(/[०-९]/g,n=>String('०१२३४५६७८९'.indexOf(n))));
+  const previousLanguage=hindi;
   if(/[\u0900-\u097f]|\b(mujhe|chahiye|chaiye|banwana|banwani|karna|hai|kro|hindi|btao|kitna|kitne|chahie|ke liye)\b/.test(q))hindi=true;
-  if(q==='english')hindi=false;
-  if(/^(cancel|stop|bas|rehne do|cancel enquiry|बंद करो)$/.test(q)){initialNote=goal=step=details=when=budget=venue=scope=preference=size=sides='';service=city=null;return reply(say('Enquiry cancelled. Nothing was sent.','Enquiry cancel ho gayi. Kuch nahi bheja gaya.'))}
-  if(/^(hindi|english|हिन्दी|हिंदी)$/.test(q)&&goal)return next();
+  const choosingLanguage=step==='field:Language'||(service?.id==='ugc'&&goal&&/^(english|hindi|hinglish)$/.test(q));
+  if(choosingLanguage)hindi=previousLanguage;
+  if(q==='english'&&!choosingLanguage)hindi=false;
+  if(/^(cancel|stop|bas|rehne do|cancel enquiry|बंद करो)$/.test(q)){fields={};initialNote=goal=step=details=when=budget=venue=scope=preference=size=sides='';service=city=null;return reply(say('Enquiry cancelled. Nothing was sent.','Enquiry cancel ho gayi. Kuch nahi bheja gaya.'))}
+  if(/^(hindi|english|हिन्दी|हिंदी)$/.test(q)&&goal&&!choosingLanguage)return next();
   if(/\b(password|passcode|otp|cvv|aadhaar)\b/i.test(q))return reply(say('Please leave out passwords, codes and identity numbers.','Password, OTP ya ID number share na karein.'));
   if(/@|(?:\d[\s.()+-]*){9}/.test(text)&&!/^\d{1,2}[./-]\d{1,2}/.test(text)){
    if(!goal)goal='quote';
@@ -232,13 +275,15 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   const fee=/how much|cost|price|charges|kitna|kitne|खर्च|कीमत|pricing/.test(q);
   const skip=/^(skip|not sure|not decided|pata nahi|nahi pata|later|tbd|unknown)$/.test(q);
   let chosen=services.find(v=>matches(q,v.short)||matches(q,v.name))||byId(Object.keys(aliases).find(k=>aliases[k].test(q)));
+  if((!goal||step==='service')&&/\bugc\b|यूजीसी/.test(q))chosen=byId('ugc');
+  else if((!goal||step==='service')&&/logo animation|animated logo|motion graphics|लोगो एनिमेशन/.test(q))chosen=byId('motion');
   if(!chosen&&(quote||step==='service'||!goal))chosen=nearest(q);
   if(!goal&&!quote&&!call&&/^(hi|hello|hey|namaste|hindi|english|हिंदी|नमस्ते)$/.test(q))return reply(say('What are you planning? I can help with a stall, a website, ads or a callback.','Namaste! Stall, website, ads ya branding mein kya chahiye? Main aapki enquiry team tak bhi pahuncha sakta hoon.'));
   if(/^(?:don't|do not|no|not interested|nahi chahiye|cancel|stop)\b/.test(text.toLowerCase()))return converse('cancel');
   if(!goal&&!call&&!quote&&!chosen&&!/\d\s*x\s*\d/.test(q))return answer(text);
   if(!goal&&!call&&!quote&&asking)return answer(text);
   if(!goal&&!call&&!quote&&/service|example|portfolio|idea|process|showreel|pricing guide|360|planner|faq|cost guide|how do|work sample|WhatsApp/i.test(q))return answer(text);
-  if(!call&&goal&&/^(whatsapp|talk to team|team se baat|human|agent)$/.test(q))return {...reply(say('Your draft will open in WhatsApp. Tap Send there to share it.','WhatsApp mein draft khulega. Bhejne ke liye wahan Send dabayein.'),salesLinks(),['Continue enquiry']),active:true};
+  if(!(step==='field:Format'&&q==='whatsapp')&&!call&&goal&&/^(whatsapp|talk to team|team se baat|human|agent)$/.test(q))return {...reply(say('Your draft will open in WhatsApp. Tap Send there to share it.','WhatsApp mein draft khulega. Bhejne ke liye wahan Send dabayein.'),salesLinks(),['Continue enquiry']),active:true};
   if(!call&&goal&&/^(hi|hello|namaste|hey|help|ok|okay|yes|haan|thanks|thank you)$/.test(q))return next();
   if(!goal&&/^(get a quote|request a quote)$/.test(q)&&!service){goal='quote';return next()}
   if(!goal&&!call&&!quote&&/idea|sample|examples|showreel|portfolio|process|360|what should i send|documents|hours|payment|timing/.test(q))return answer(text);
@@ -250,7 +295,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   if(goal==='call'&&/quote|quotation/.test(q)){goal='quote';step='';preference=''}
   if(!goal&&service&&service.id!=='exhibition'&&/\b(?:stall|booth|exhibition)\b/.test(q))chosen=byId('exhibition');
   if(chosen&&(!service||!goal||step==='service'||/instead|switch to|change service|actually/.test(q))){
-   if(service?.id!==chosen.id){city=null;size=sides=scope=venue=initialNote=details=when=budget=''}
+   if(service?.id!==chosen.id){fields={};step='';city=null;size=sides=scope=venue=initialNote=details=when=budget=''}
    service=chosen;
   }
   goal=call?'call':goal||'quote';
@@ -284,6 +329,33 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   if(money){budget=money[0];captured=true}
   if(date){when=date[0];captured=true}
   if(stall&&city&&!city.id&&town)city=town;
+  if(goal!=='call'&&currentQuestions().length){
+   const wanted=before.startsWith('field:')?before.slice(6):'';
+   const explicitTime=date||/tomorrow|next month|urgent|asap|कल तक|अगले हफ्ते/.test(q);
+   if(explicitTime&&!date){when=text;captured=true}
+   if(wanted&&explicitTime&&!fields[wanted]&&currentQuestions().filter(([k])=>!fields[k]).length===1){
+    // A supplied deadline can bypass optional creative questions.
+    for(const [k] of currentQuestions())fields[k]||='To confirm';
+   }
+   let matched=false;
+   for(const [key,pattern] of currentQuestions()){
+    const hits=q.match(new RegExp(pattern.source,'g'));
+    if(!hits)continue;
+    if(!wanted&&before==='budget'&&money)continue;
+    if(fields[key]&&initialNote){
+     const i=initialNote.toLowerCase().indexOf(fields[key]);
+     if(i>=0)initialNote=initialNote.slice(0,i)+hits.at(-1)+initialNote.slice(i+fields[key].length);
+    }
+    fields[key]=['Language','Features','Format','Placement','Screen','Assets'].includes(key)?[...new Set(hits)].join(', '):hits.at(-1);
+    matched=true;
+   }
+   if(wanted&&!matched&&!captured&&!asking&&!fee){
+    if(!skip&&['Duration','Quantity','Videos'].includes(wanted)&&/^\d+$/.test(q)){
+     fields[wanted]=q+({Duration:' seconds',Quantity:' items',Videos:' videos'})[wanted];
+    }else fields[wanted]=skip?'To confirm':text.slice(0,160);
+   }
+   if(matched)captured=true;
+  }
   if(goal==='call'){
    if(before==='call'||/\d\s*(?:am|pm)|morning|afternoon|evening|सुबह|शाम/.test(q))preference=text;
   }else if(!asking&&!fee){
@@ -298,10 +370,12 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   }
   if(!before&&!services.some(v=>matches(v.short,q))&&text.length>15&&!call&&!asking&&q!=='request a quote'&&q!=='get a quote'&&q!=='request callback'&&!skip&&chosen&&!stall){
    initialNote='Initial request: '+text;
-   if(/skincare|cosmetic|bakery|real estate|pharma|clothing|furniture|\d+ (videos?|pages?|reels?)|online store|e commerce|ecommerce|hotel|restaurant/.test(q))details='Scope as above';
+
   }
   if(stall&&/meeting|storage|led|light|machine|counter|product display|shelves|kiosk|tv|table|chairs|furniture|sofa|cabin|room|केबिन|स्टोर/.test(q)&&!asking&&!details)details=text;
   let advice='';
+  if(!before&&service?.id==='graphics')advice=say('For a campaign, we can adapt one design to several placements.','Ek campaign design ko alag sizes mein adapt kar sakte hain.');
+  if(!before&&service?.id==='motion')advice=say('For a trade show screen, we can plan a loop that works without audio.','Exhibition screen ke liye bina sound ke bhi samajh aane wala loop plan kar sakte hain.');
   if(!before&&service?.id==='web')advice=say('For enquiries, start with a focused page and a short form. For online sales, plan a catalogue and checkout.','Enquiries ke liye landing page aur short form kaafi ho sakte hain. Online sale ke liye catalogue aur checkout chahiye.');
   if(!before&&service?.id==='ugc')advice=say('We can plan the hook, creator script and vertical edits around your product.','Product ke hisaab se hook, creator script aur vertical edits plan kar sakte hain.');
   if(stall&&size&&sides&&['city','size','sides',''].includes(before)){
