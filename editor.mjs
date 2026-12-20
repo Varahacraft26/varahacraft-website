@@ -230,11 +230,11 @@ function uploader(video,done){
   const host=el.parentElement;
   el.disabled=true;host.firstChild.textContent='Optimising…';
   try{
-   if(original.size>64*1024*1024)throw Error("Choose a file up to 64 MB.");
+   if(original.size>100*1024*1024)throw Error("Choose a file up to 100 MB.");
    let f=original;
    if(f.type.startsWith('image/'))f=await optimiseImage(f);
    else if(f.type==='video/mp4')f=await optimiseVideo(f);
-   if(f.size>64*1024*1024)throw Error("The optimised file is still over 64 MB.");
+   if(f.size>100*1024*1024)throw Error("The optimised file is still over 100 MB.");
    const extensions={'image/jpeg':'jpg','image/png':'png','image/avif':'avif','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
    const ext=extensions[f.type];
    if(!ext)throw Error('Unsupported file type.');
