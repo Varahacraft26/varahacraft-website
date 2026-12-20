@@ -1,7 +1,7 @@
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const MODEL = 'openai/gpt-4.1-mini';
+const MODEL = 'gemini-3.5-flash-lite';
 const MAX_QUESTION_LENGTH = 4000;
 
 const SYSTEM_PROMPT = `You are Orbit, the website assistant for VarahaCraft, an Indian creative and exhibition fabrication studio.
@@ -67,53 +67,59 @@ export async function POST(request) {
       return json({ error: 'Please remove contact details, links or private information.' }, 400);
     }
 
-    // Vercel injects the current deployment OIDC token into each Function request header.
-    // VERCEL_OIDC_TOKEN is primarily for local development; keep it as a fallback.
-    const token = request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
-    if (!token) {
-      console.error('Orbit AI Gateway authentication is not configured.');
-      return json({ error: 'AI service is temporarily unavailable. Please use the studio guide or contact the team.' }, 503);
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error('Orbit Gemini API key is not configured.');
+      return json({ error: 'AI service is temporarily unavailable. Please contact the team.' }, 503);
     }
 
-    const upstream = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+    // Direct Google AI Studio Developer API call. No Vercel AI Gateway or paid-provider fallback.
+    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: question },
-        ],
-        max_tokens: 500,
-        temperature: 0.35,
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: question }] }],
+        generationConfig: {
+          maxOutputTokens: 600,
+          temperature: 0.35,
+        },
       }),
-      signal: AbortSignal.timeout(16000),
+      signal: AbortSignal.timeout(20000),
     });
 
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      console.error('Orbit AI Gateway request failed:', upstream.status, result?.error?.code || result?.error?.type || 'upstream_error');
-      const status = upstream.status === 401 || upstream.status === 403 ? 503
-        : upstream.status === 429 ? 503
-        : upstream.status === 402 ? 503 : 502;
-      return json({ error: 'AI service could not complete this request right now. Please try again or contact the team.' }, status);
+      const providerCode = result?.error?.status || result?.error?.code || 'upstream_error';
+      console.error('Orbit Gemini request failed:', upstream.status, providerCode);
+      if (upstream.status === 429) {
+        return json({ error: 'Orbit is temporarily at its free usage limit. Please try again later or contact the team.' }, 503);
+      }
+      if (upstream.status === 401 || upstream.status === 403) {
+        return json({ error: 'Orbit AI access is unavailable for this key or free-tier project. No paid service was used.' }, 503);
+      }
+      if (upstream.status === 404) {
+        return json({ error: 'The selected free AI model is currently unavailable. Please try again later.' }, 503);
+      }
+      return json({ error: 'AI service could not complete this request right now. Please try again.' }, 502);
     }
 
-    const answer = result?.choices?.[0]?.message?.content;
-    if (typeof answer !== 'string' || !answer.trim() || answer.length > 5000) {
-      console.error('Orbit AI Gateway returned an empty or invalid answer.');
+    const answer = result?.candidates?.[0]?.content?.parts
+      ?.map((part) => typeof part.text === 'string' ? part.text : '')
+      .join('')
+      .trim();
+
+    if (!answer || answer.length > 5000) {
+      console.error('Orbit Gemini returned an empty or invalid answer.');
       return json({ error: 'AI service returned an incomplete answer. Please try again.' }, 502);
     }
 
-    return json({
-      answer: answer.trim(),
-      model: MODEL,
-    });
+    return json({ answer, model: MODEL });
   } catch (error) {
-    console.error('Orbit AI request failed:', error?.name || 'UnknownError');
+    console.error('Orbit Gemini request failed:', error?.name || 'UnknownError');
     const status = error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 504 : 400;
     return json({ error: 'Orbit could not complete that request. Please try again.' }, status);
   }
