@@ -541,7 +541,7 @@ if(typeof document!=='undefined'){
   };
   const start=()=>{
    review.reset();delete review.dataset.last;receipt=null;
-   mode(true);
+   mode(true);conversation=[];
    guide=getGuide();input.value='';
    while(log.childElementCount>1)log.lastElementChild.remove();
    const intro=log.firstElementChild;
