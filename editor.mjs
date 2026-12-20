@@ -177,21 +177,72 @@ function media(obj,k,label,video=false){
  const src=obj[k];
  return `<div class="media-field"><div class="thumb">${photo(src,video)}</div><div class="media-input">${field(obj,k,label,'',{placeholder:video?'MP4 or WebM link':'Image URL'})}<div class="actions">${button('Choose or upload',()=>picker(obj,k,video),'mini')}${src?button('Clear',()=>{obj[k]='';mark();draw()},'mini quiet'):''}</div></div></div>`;
 }
+async function optimiseImage(file){
+ if(!file.type.startsWith('image/')||file.type==='image/gif'||!('createImageBitmap'in window))return file;
+ let bitmap;
+ try{
+  bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,2560/Math.max(bitmap.width,bitmap.height));
+  const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d',{alpha:true});ctx.drawImage(bitmap,0,0,width,height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.92));
+  if(!blob||blob.size>=file.size*.98)return file;
+  const name=file.name.replace(/\.[^.]*$/,'')+'.webp';
+  return new File([blob],name,{type:'image/webp',lastModified:file.lastModified});
+ }catch{return file}
+ finally{bitmap?.close?.()}
+}
+async function optimiseVideo(file){
+ if(file.type!=='video/mp4'||!window.MediaRecorder||!HTMLVideoElement.prototype.captureStream||!HTMLCanvasElement.prototype.captureStream)return file;
+ const video=document.createElement('video'),url=URL.createObjectURL(file);
+ video.playsInline=true;video.preload='auto';video.src=url;video.muted=false;video.volume=1;
+ try{
+  await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(Error('Video could not be decoded.'));});
+  const scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(2,Math.round(video.videoWidth*scale/2)*2);canvas.height=Math.max(2,Math.round(video.videoHeight*scale/2)*2);
+  const ctx=canvas.getContext('2d');
+  const stream=canvas.captureStream(30),source=video.captureStream();
+  for(const track of source.getAudioTracks())stream.addTrack(track);
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime)return file;
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.max(1400000,Math.min(4200000,canvas.width*canvas.height*2.2))});
+  const chunks=[];
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  const stopped=new Promise(resolve=>recorder.onstop=resolve);
+  recorder.start(1000);
+  let frame;
+  const paint=()=>{if(video.readyState>=2){ctx.drawImage(video,0,0,canvas.width,canvas.height)}if(!video.ended)frame=requestAnimationFrame(paint)};
+  frame=requestAnimationFrame(paint);
+  await video.play();
+  await new Promise(resolve=>video.onended=resolve);
+  cancelAnimationFrame(frame);recorder.stop();await stopped;
+  const blob=new Blob(chunks,{type:mime});
+  if(!blob.size||blob.size>=file.size*.97)return file;
+  return new File([blob],file.name.replace(/\.[^.]*$/,'')+'.webm',{type:'video/webm',lastModified:file.lastModified});
+ }catch{return file}
+ finally{video.pause();video.src='';URL.revokeObjectURL(url)}
+}
 function uploader(video,done){
  const accept=video===true?'video/mp4,video/webm':video===false?'image/jpeg,image/png,image/webp,image/avif,image/gif':'image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm';
  return `<label class="upload">Upload ${video===true?'video':video===false?'image':'media'}<input type="file" accept="${accept}" ${bind(async el=>{
-  const f=el.files[0];if(!f)return;
+  const original=el.files[0];if(!original)return;
   const host=el.parentElement;
-  el.disabled=true;host.firstChild.textContent='Uploading…';
+  el.disabled=true;host.firstChild.textContent='Optimising…';
   try{
-   if(f.size>64*1024*1024)throw Error("Choose a file up to 64 MB.");
+   if(original.size>64*1024*1024)throw Error("Choose a file up to 64 MB.");
+   let f=original;
+   if(f.type.startsWith('image/'))f=await optimiseImage(f);
+   else if(f.type==='video/mp4')f=await optimiseVideo(f);
+   if(f.size>64*1024*1024)throw Error("The optimised file is still over 64 MB.");
    const extensions={'image/jpeg':'jpg','image/png':'png','image/avif':'avif','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
    const ext=extensions[f.type];
    if(!ext)throw Error('Unsupported file type.');
    const key=crypto.randomUUID()+'-'+(f.name.replace(/\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').slice(0,62)||'file')+'.'+ext;
+   host.firstChild.textContent='Uploading…';
    await upload('media/'+key,f,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:f.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.type});
    const file={key,label:f.name,mime:f.type,bytes:f.size,written_at:new Date().toISOString()};
-   db.files.unshift(file);done('/media/'+file.key);notify('Uploaded '+file.label);
+   db.files.unshift(file);done('/media/'+file.key);notify('Uploaded '+file.label+(f.size<original.size?' · '+Math.round((1-f.size/original.size)*100)+'% smaller':''));
   }finally{el.disabled=false;el.value='';host.firstChild.textContent='Upload media'}
  },'change')}></label>`;
 }
