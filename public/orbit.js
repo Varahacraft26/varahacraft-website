@@ -270,7 +270,7 @@ const directory=[['Home','/'],['About us','/about-us/'],['Our work','/work/'],['
   const configured=info.custom.find(item=>normalize(item.question)===q||(item.keywords||'').split(',').some(k=>k.trim()&&matches(q,k.trim())));
   if(configured)return reply(configured.answer,[team]);
   const call=/call ?back|call me|call (karo|kro|karna)|फोन करो|कॉल कर/.test(q);
-  const quote=/how much|banva|bnwa|bnva|\b(quote|quotation|estimate|enquiry|inquiry|pricing|cost|budget|price|charges|rate|kitna|kitne|kharcha|chahiye|chaiye|chahie|banwana|banwani|need|want|looking for|plan a stall|get leads)\b|बनवा|चाहिए|कीमत|खर्च|कोटेशन/.test(q);
+  const quote=/how much|banva|bnwa|bnva|\b(quote|quotation|estimate|enquiry|inquiry|pricing|cost|budget|price|charges|rate|kitna|kitne|kharcha|banwana|banwani|plan a stall|get leads)\b|बनवा|कीमत|खर्च|कोटेशन/.test(q);
   const asking=/\?|^how |^what |^can you|^do you|\bkya\b|kaise|क्या|कैसे/.test(text.toLowerCase());
   const fee=/how much|cost|price|charges|kitna|kitne|खर्च|कीमत|pricing/.test(q);
   const skip=/^(skip|not sure|not decided|pata nahi|nahi pata|later|tbd|unknown)$/.test(q);
@@ -440,23 +440,17 @@ if(typeof document!=='undefined'){
    }
   };
   const ai=panel.querySelector('#bot-ai');
-  let onDevice=false;
-  const configAI={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
-  if(ai&&ai.dataset.cloud==='false'&&window.LanguageModel?.availability){
-   LanguageModel.availability(configAI).then(status=>{
-    if(status==='available'){onDevice=true;ai.hidden=false}
-   }).catch(()=>{});
-  }
-  let aiMode=false,lastQuestion='';
+  let aiMode=true,conversation=[];
   function mode(on){
-   aiMode=on;lastQuestion='';
+   aiMode=on;
+   if(!on)conversation=[];
    if(ai){ai.setAttribute('aria-pressed',String(on));ai.textContent=on?'Exit AI':'Ask AI'}
-   input.placeholder=on?'Ask for a design idea':'Ask or type “Open our work”';
+   input.placeholder=on?'Ask Orbit anything…':'Ask or type “Open our work”';
   }
   if(ai)ai.onclick=()=>{
    mode(!aiMode);
-   log.append(el('div','bot-reply',aiMode?onDevice?'Local AI mode. Ask a design question in English. Processing stays on this device. Exit AI for quotes and directions.':'AI design mode. Sending a question shares it and your previous AI question with VarahaCraft’s server and Google Gemini. Leave out personal details. For a quote or page directions, exit AI.':'Back to the studio guide.'));
-   showOptions(aiMode?['How can I display lighting in a 6 × 4 m corner booth?',onDevice?'Suggest one UGC ad concept':'UGC ad ke liye ek idea do']:guide.basic);
+   log.append(el('div','bot-reply',aiMode?'Orbit AI is ready. Ask naturally in Hindi, English or Hinglish. Your question is sent to VarahaCraft’s server and Google Gemini. Please leave out personal or sensitive information.':'Back to the studio guide.'));
+   showOptions(aiMode?['What is Orbit?','Tell me about VarahaCraft','Can you suggest a stall layout?','I need a quote','Find a page']:guide.basic);
    stream.scrollTop=stream.scrollHeight;input.focus();
   };
   async function brainstorm(text){
@@ -465,26 +459,17 @@ if(typeof document!=='undefined'){
    if(/@|https?:|www\.|(?:\d[\s.()+-]*){7}|password|passcode|\botp\b|aadhaar/i.test(text)){
     reply.textContent='Remove contact details, links or private information first.';return;
    }
-   const question=lastQuestion&&text.length<230?'Previous question: '+lastQuestion.slice(0,115)+'\nNew question: '+text:text;
    try{
-    if(onDevice){
-     const session=await LanguageModel.create(configAI);
-     try{
-      const response=await session.prompt('You are a design adviser at VarahaCraft. Reply only to design questions about stalls, advertising or branding. Give one practical idea in 55 words. Never provide prices, contact details, links or promises. Question: '+question,{signal:AbortSignal.timeout(15000)});
-      if(!response||response.length>850||/https?:|www\.|@|₹/.test(response))throw Error();
-      reply.textContent='On-device AI · '+response;
-     }finally{session.destroy()}
-    }else{
-    const r=await fetch('/api/design-ideas/',{method:'POST',headers:{'Content-Type':'application/json','x-vc-form':'1'},body:JSON.stringify({question,consent:true}),signal:AbortSignal.timeout(18000)});
+    const r=await fetch('/api/design-ideas/',{method:'POST',headers:{'Content-Type':'application/json','x-vc-form':'1'},body:JSON.stringify({question:text,history:conversation.slice(-8),consent:true}),signal:AbortSignal.timeout(22000)});
     const data=await r.json();
-    if(!data.answer)throw Error();
-    reply.textContent='AI · '+data.answer;
-    }
-    if(reply.isConnected&&aiMode)lastQuestion=text;
-   }catch{
-    reply.textContent='Studio guide · '+guide.answer(text).text;
+    if(!r.ok||!data.answer)throw Error(data.error||'AI response unavailable');
+    reply.textContent=data.answer;
+    conversation.push({role:'user',text},{role:'model',text:data.answer});
+    if(conversation.length>12)conversation=conversation.slice(-12);
+   }catch(error){
+    reply.textContent='Orbit AI is temporarily unavailable. '+(error.message||'Please try again or contact the VarahaCraft team.');
    }
-   const actions=el('div','bot-actions',''),link=el('a','','Request a quote');
+   const actions=el('div','bot-actions',''),link=el('a','','Talk to VarahaCraft');
    link.href='/contact/';actions.append(link);reply.append(actions);
    if(reply.isConnected)stream.scrollTop=reply.offsetTop-16;
   }
@@ -556,16 +541,19 @@ if(typeof document!=='undefined'){
   };
   const start=()=>{
    review.reset();delete review.dataset.last;receipt=null;
-   mode(false);
+   mode(true);
    guide=getGuide();input.value='';
    while(log.childElementCount>1)log.lastElementChild.remove();
-   showOptions(guide.basic.concat(info.custom.slice(0,3).map(i=>i.question)));
+   const intro=log.firstElementChild;
+   if(intro)intro.textContent='Hi, I’m Orbit, VarahaCraft’s AI assistant. Ask me anything about our studio, services, exhibition stalls, websites, ads or creative ideas. You can type naturally in Hindi, English or Hinglish. I’ll answer first and help with the next step when you need it.';
+   showOptions(['What is Orbit?','Tell me about VarahaCraft','Can you suggest a stall layout?','I need a quote','Find a page']);
    stream.scrollTop=0;
   };
   function ask(text){
    if(!text.trim())return;
-   if(text==='Find a page')mode(false);
-   if(aiMode&&/quote|call ?back|enquir|quotation|contact|whatsapp/i.test(text))mode(false);
+   const navigation=/^(find a page|navigate|pages|menu|site map|sitemap|show me around|help me navigate|open\b|visit\b|go to\b|take me\b|show me (?:the )?(?:page|portfolio|work|services)|our services|contact us|about us|see work)/i.test(text.trim());
+   const sales=/\b(request a quote|get a quote|quote|quotation|estimate|pricing|price|cost|budget|callback|call me|call back|start an enquiry|submit an enquiry|book a service)\b/i.test(text);
+   if(aiMode&&(text==='Find a page'||navigation||sales))mode(false);
    if(aiMode)return brainstorm(text);
    const res=guide.converse(text),msg=el('div','bot-user',/@|(?:\d[\s.()+-]*){9}|password|passcode|\botp\b|cvv/i.test(text)?'Private details hidden':text);
    if(res.navigate){
