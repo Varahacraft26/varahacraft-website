@@ -455,7 +455,7 @@ if(typeof document!=='undefined'){
   }
   if(ai)ai.onclick=()=>{
    mode(!aiMode);
-   log.append(el('div','bot-reply',aiMode?onDevice?'Local AI mode. Ask a design question in English. Processing stays on this device. Exit AI for quotes and directions.':'AI design mode. Sending a question shares it and your previous AI question with Vercel and NVIDIA. Leave out personal details. For a quote or page directions, exit AI.':'Back to the studio guide.'));
+   log.append(el('div','bot-reply',aiMode?onDevice?'Local AI mode. Ask a design question in English. Processing stays on this device. Exit AI for quotes and directions.':'AI design mode. Sending a question shares it and your previous AI question with VarahaCraft’s server and Google Gemini. Leave out personal details. For a quote or page directions, exit AI.':'Back to the studio guide.'));
    showOptions(aiMode?['How can I display lighting in a 6 × 4 m corner booth?',onDevice?'Suggest one UGC ad concept':'UGC ad ke liye ek idea do']:guide.basic);
    stream.scrollTop=stream.scrollHeight;input.focus();
   };
