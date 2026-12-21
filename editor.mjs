@@ -254,10 +254,41 @@ function picker(obj,k,video){
  const use=src=>{obj[k]=src;mark();dialog.close();draw()};
  modal(`<div class="row"><h2>Choose ${video?'a video':'an image'}</h2><div class="actions">${uploader(video,use)}${closeBtn()}</div></div>${files(video,use)}`,'picker');
 }
+let mediaSelection=new Set();
+async function rotateMedia(f,angle){
+ if(f.mime.startsWith('video'))throw Error('Rotation is available for images. Video orientation is controlled by the video itself.');
+ const src=f.src||('/media/'+f.key);
+ const response=await fetch(src,{headers:{'X-Studio-Editor':'1'}});
+ if(!response.ok)throw Error('Could not read this image ('+response.status+').');
+ const bitmap=await createImageBitmap(await response.blob());
+ const swap=Math.abs(angle)%180===90;
+ const canvas=document.createElement('canvas');
+ canvas.width=swap?bitmap.height:bitmap.width;canvas.height=swap?bitmap.width:bitmap.height;
+ const ctx=canvas.getContext('2d');
+ ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180);
+ ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);bitmap.close?.();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.94));
+ if(!blob)throw Error('Image editing failed.');
+ const name=(f.label||'image').replace(/\\.[^.]*$/,'')+'-rotated.webp';
+ const out=new File([blob],name,{type:'image/webp'});
+ const key=crypto.randomUUID()+'-'+name.toLowerCase().replace(/[^a-z0-9.-]/g,'-').slice(0,70);
+ await upload('media/'+key,out,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:out.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:'image/webp'});
+ const item={key,label:name,mime:'image/webp',bytes:out.size,written_at:new Date().toISOString()};
+ db.files.unshift(item);return item;
+}
 function mediaPage(){
- return `<div class="row top"><p>Pick a file to view or download. Use a media field on a page to place it.</p>${uploader(null,()=>draw())}</div>`+files(null,(src,f)=>{
-  modal(`<div class="row"><strong>${esc(f.label)}</strong>${closeBtn()}</div><div class="fullmedia">${f.mime.startsWith('video')?`<video controls playsinline src="${attr(src)}"></video>`:photo(src)}</div><div class="actions"><a class="button" download="${attr(f.label)}" href="${attr(src)}">Download</a>${button('Copy path',async()=>{await navigator.clipboard.writeText(src);notify('Path copied')},'primary')}</div>`)
- });
+ const entries=[...db.files.map(f=>({...f,src:'/media/'+f.key})),...builtins];
+ const selected=entries.filter((f,i)=>mediaSelection.has(String(i)));
+ const rotateSelected=async angle=>{
+  if(!selected.length)return;
+  const main=$('main');main.inert=true;
+  try{let done=0;for(const f of selected){if(f.mime.startsWith('video'))continue;await rotateMedia(f,angle);done++}
+   mediaSelection.clear();notify('Created '+done+' rotated image'+(done===1?'':'s')+'. Originals kept unchanged.');draw();
+  }catch(e){notify(e.message,true)}finally{main.inert=false}
+ };
+ return `<div class="row top"><p>Select multiple files, rotate selected images, or open an item for editing.</p>${uploader(null,()=>draw())}</div>
+ <div class="actions"><button type="button" class="mini" ${bind(()=>{mediaSelection=new Set(entries.map((_,i)=>String(i)));draw()})}>Select all</button><button type="button" class="mini" ${bind(()=>{mediaSelection.clear();draw()})}>Clear selection</button><button type="button" class="mini primary" ${bind(()=>rotateSelected(90))} ${selected.length?'':'disabled'}>Rotate selected 90° clockwise (${selected.length})</button><button type="button" class="mini" ${bind(()=>rotateSelected(-90))} ${selected.length?'':'disabled'}>Rotate selected 90° counter-clockwise</button></div>
+ <div class="media-grid">${entries.map((f,i)=>`<div class="media-card"><label class="check"><input type="checkbox" ${mediaSelection.has(String(i))?'checked':''} ${bind(el=>{if(el.checked)mediaSelection.add(String(i));else mediaSelection.delete(String(i));draw()},'change')}>Select</label><button type="button" class="media-open" ${bind(()=>modal(`<div class="row"><strong>${esc(f.label)}</strong>${closeBtn()}</div><div class="fullmedia">${f.mime.startsWith('video')?`<video controls playsinline src="${attr(f.src)}"></video>`:photo(f.src)}</div><div class="actions"><a class="button" download="${attr(f.label)}" href="${attr(f.src)}">Download</a>${!f.mime.startsWith('video')?button('Rotate 90° clockwise',async()=>{try{const item=await rotateMedia(f,90);dialog.close();notify('Rotated copy created: '+item.label);draw()}catch(e){notify(e.message,true)}},'primary')+button('Rotate 90° counter-clockwise',async()=>{try{const item=await rotateMedia(f,-90);dialog.close();notify('Rotated copy created: '+item.label);draw()}catch(e){notify(e.message,true)}}):''}${button('Copy path',async()=>{await navigator.clipboard.writeText(f.src);notify('Path copied')},'mini')}</div>`,'media-detail'))}><div>${photo(f.src,f.mime.startsWith('video'))}</div><span>${esc(f.label)}</span><small>${f.bytes?Math.ceil(f.bytes/1024)+' KB':'Original'} · ${esc(f.mime.split('/')[0])}</small></button></div>`).join('')}</div>`;
 }
 const slug=prefix=>prefix+'-'+Math.random().toString(36).slice(2,8);
 const options=(list,k='name')=>Object.fromEntries(list.map(v=>[v.id,v[k]]));
