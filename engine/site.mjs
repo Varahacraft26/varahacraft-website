@@ -101,6 +101,12 @@ async function handler(req,repo){
    try{for(const key of keys)await repo.removeMedia(key)}catch(error){console.error("Media delete failed",error?.name||"Error");return bad("One or more media files could not be deleted.",503)}
    return json({deleted:keys});
   }
+  if(req.method==="POST"&&op==="share-media"){
+   const expires=Date.now()+10*60*1000;
+   const token=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
+   try{await repo.createMediaShare(token,expires)}catch(error){console.error('Temporary media share failed',error?.name||'Error');return bad('Temporary media access could not be created.',503)}
+   return json({url:url.origin+'/api/media-share?token='+token,expires});
+  }
   if(req.method==="POST"&&op==="remove-project"){
    let data;
    try{data=await safeJSON(req,4096)}catch{return bad('Invalid project request.')}
