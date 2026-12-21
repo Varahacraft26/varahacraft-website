@@ -23,6 +23,22 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 6. Set VARAHACRAFT_ADMIN_ORIGIN to the exact HTTPS origin with no trailing slash. Use a stable alias in preview and https://www.varahacraft.in in production. Deploy to preview. Open /admin/setup/, enter the private owner key and choose a login ID and password. Sign out, then sign in at /admin/ using the ID and password. Check the draft editor, media uploads and enquiries against the test store.
 7. When the preview is approved, deploy the branch to the existing production Vercel project with its production variables. Keep the current domain association. Confirm the domain, contact links and admin sign-in after launch. Keep the previous deployment available for rollback.
 
+## Supabase storage migration (preview only)
+
+The migration branch can use Supabase instead of Vercel Blob. It stores structured private records (CMS revisions, owner credentials/sessions, enquiry metadata, rate limits and analytics) in `vc_records`, and binary media/attachments in the private `varahacraft-media` bucket. The database RPC provides create-only and revision-checked writes; do not replace it with unrestricted client writes.
+
+1. In the Supabase SQL Editor, run the complete file `supabase/schema.sql`.
+2. In Vercel **Preview** environment variables only, set:
+   - `STORAGE_PROVIDER=supabase`
+   - `SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co`
+   - `SUPABASE_SECRET_KEY` = a newly generated Supabase Secret key (server-only; never use a publishable key).
+   - `SUPABASE_STORAGE_BUCKET=varahacraft-media`
+   - Keep `VARAHACRAFT_ADMIN_KEY` and `VARAHACRAFT_ADMIN_ORIGIN` configured for the preview hostname.
+3. Redeploy the preview branch. Test owner login/setup, draft save and publish, media upload/replace/delete, enquiry form with attachments, inbox downloads, analytics and temporary media shares.
+4. Import the existing private Blob records and media before treating Supabase as the primary store. Do not switch production or delete the Blob store until a verified export/import and a complete preview test have passed.
+
+The bucket must remain private. The current app upload limit is 50 MB to match the bucket setting. The Supabase Secret key is a server-side credential and must never be pasted into chat, committed to Git, or prefixed with `NEXT_PUBLIC_` / `VITE_`. The application does not fall back to Blob when `STORAGE_PROVIDER=supabase` is selected. If the new database is empty, the public site uses the built-in initial content; it does not automatically copy the previous CMS state.
+
 ## Owner guide
 
 Open /admin/ to edit. Use the first login or forgot password link to set or reset your ID (4 to 80 characters) and password (15 to 128 characters). This requires the private owner key from the hosting settings. The key is used only for setup and recovery. Store it separately in a password manager. The ID and password from the review domain are independent of this deployment. Protect your hosting account and disable old deployments.
