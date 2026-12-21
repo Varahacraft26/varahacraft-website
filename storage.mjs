@@ -2,9 +2,9 @@ import {dateKey} from './engine/visitors.mjs';
 const mediaTypes={mp4:'video/mp4',webm:'video/webm',png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif',avif:'image/avif'};
 const mediaPath=/^media\/[a-zA-Z0-9.-]{12,110}\.(?:mp4|webm|png|jpg|webp|gif|avif)$/;
 const storeOpts={access:'private',useCache:false};
-const canUpload=async path=>{
+const canUpload=async (path,clientPayload)=>{
  if(!mediaPath.test(path))throw Error('Choose a supported file.');
- return {addRandomSuffix:false,allowOverwrite:false,maximumSizeInBytes:100*1024*1024,allowedContentTypes:[mediaTypes[path.split('.').pop()]]};
+ return {addRandomSuffix:false,allowOverwrite:clientPayload==='replace-existing',maximumSizeInBytes:100*1024*1024,allowedContentTypes:[mediaTypes[path.split('.').pop()]]};
 };
 function repository(store,auth){
  const manifest="site/manifest-v1.json";
