@@ -139,6 +139,7 @@ const intake={
    return files.sort((a,b)=>new Date(b.written_at)-new Date(a.written_at));
   },
   upload:async(info,body)=>store.put('media/'+info.key,body,{access:'private',contentType:info.mime}),
+  async removeMedia(key){const path='media/'+key;if(!mediaPath.test(path))throw Error('Invalid media file.');await store.del(path);},
   async file(key,req){
    const path='media/'+key;
    if(!mediaPath.test(path))return new Response(null,{status:404});
