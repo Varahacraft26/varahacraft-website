@@ -270,9 +270,8 @@ async function rotateMedia(f,angle){
  ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);bitmap.close?.();
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,f.mime,.94));
  if(!blob||blob.type!==f.mime)throw Error('This image format cannot be safely rotated in place. Export it as JPG, PNG or WebP first.');
- const response2=await fetch('/api/cms/replace-media?key='+encodeURIComponent(f.key),{method:'PUT',headers:{'X-Studio-Editor':'1','Content-Type':f.mime},body:blob});
- const result=await response2.json().catch(()=>null);
- if(!response2.ok)throw Error(result?.error||'Could not replace the original image ('+response2.status+').');
+ const replacement=new File([blob],f.label||('image.'+f.key.split('.').pop()),{type:f.mime});
+ await upload('media/'+f.key,replacement,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:replacement.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.mime,addRandomSuffix:false,allowOverwrite:true,clientPayload:'replace-existing'});
  const item=db.files.find(v=>v.key===f.key);
  if(item){item.bytes=blob.size;item.written_at=new Date().toISOString();}
  return item||{...f,bytes:blob.size,written_at:new Date().toISOString()};
