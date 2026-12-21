@@ -1,6 +1,6 @@
 import {dateKey} from './engine/visitors.mjs';
 const mediaTypes={mp4:'video/mp4',webm:'video/webm',png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif',avif:'image/avif'};
-const mediaPath=/^media\/[a-zA-Z0-9-]{12,110}\.(?:mp4|webm|png|jpg|webp|gif|avif)$/;
+const mediaPath=/^media\/[a-zA-Z0-9.-]{12,110}\.(?:mp4|webm|png|jpg|webp|gif|avif)$/;
 const storeOpts={access:'private',useCache:false};
 const canUpload=async path=>{
  if(!mediaPath.test(path))throw Error('Choose a supported file.');
