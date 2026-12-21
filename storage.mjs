@@ -7,7 +7,8 @@ const canUpload=async (path,clientPayload)=>{
  try{pathname=decodeURIComponent(pathname)}catch{}
  pathname=pathname.replace(/^\/+/, '');
  if(!mediaPath.test(pathname)||pathname.includes('..'))throw Error('Choose a supported file.');
- return {addRandomSuffix:false,allowOverwrite:clientPayload==='replace-existing',maximumSizeInBytes:100*1024*1024,allowedContentTypes:[mediaTypes[path.split('.').pop()]]};
+ const extension=pathname.split('.').pop();
+ return {addRandomSuffix:false,allowOverwrite:clientPayload==='replace-existing',maximumSizeInBytes:100*1024*1024,allowedContentTypes:[mediaTypes[extension]]};
 };
 function repository(store,auth){
  const manifest="site/manifest-v1.json";
