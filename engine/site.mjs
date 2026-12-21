@@ -50,7 +50,7 @@ async function handler(req,repo){
  if(path.startsWith("/api/enquiries/")||path==="/api/visit")return visitor(req,repo,path);
  if(read&&path.startsWith("/media/")){
   const key=path.slice(7);
-  if(!/^[a-z0-9-]+\.(?:jpg|png|webp|avif|gif|mp4|webm)$/i.test(key))return bad("File not found.",404);
+  if(!/^[a-z0-9][a-z0-9.-]{10,109}\.(?:jpg|png|webp|avif|gif|mp4|webm)$/i.test(key))return bad("File not found.",404);
   return repo.file(key,req);
  }
  if(path==="/admin"||path==="/admin.html"||path.startsWith("/api/cms/")){
