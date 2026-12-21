@@ -140,13 +140,14 @@ const intake={
   },
   upload:async(info,body)=>store.put('media/'+info.key,body,{access:'private',contentType:info.mime}),
   async removeMedia(key){const path='media/'+key;if(!mediaPath.test(path))throw Error('Invalid media file.');await store.del(path);},
+  async replaceMedia(key,body,mime){const path='media/'+key;if(!mediaPath.test(path)||mediaTypes[key.split('.').pop()]!==mime)throw Error('Invalid media replacement.');await store.put(path,body,{access:'private',contentType:mime,addRandomSuffix:false,allowOverwrite:true});},
   async file(key,req){
    const path='media/'+key;
    if(!mediaPath.test(path))return new Response(null,{status:404});
    const range=req.headers.get('range');
    const data=await store.get(path,{access:'private',...(range&&/^bytes=\d*-\d*$/.test(range)?{headers:{Range:range}}:{})});
    if(!data)return new Response(null,{status:404});
-   const headers=new Headers({'Content-Type':mediaTypes[key.split('.').pop()],'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=31536000, immutable','Accept-Ranges':'bytes'});
+   const headers=new Headers({'Content-Type':mediaTypes[key.split('.').pop()],'X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=0, must-revalidate','Accept-Ranges':'bytes'});
    for(const name of ['content-length','content-range','etag'])if(data.headers.has(name))headers.set(name,data.headers.get(name));
    return new Response(req.method==='HEAD'?null:data.stream,{headers,status:headers.has('content-range')?206:200});
   }
