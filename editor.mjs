@@ -1,4 +1,3 @@
-import {upload} from '@vercel/blob/client';
 'use strict';
 const $=q=>document.querySelector(q);
 const app=$('#app'),dialog=$('#dialog');
@@ -245,7 +244,7 @@ function uploader(video,done,multiple=false){
      if(!ext)throw Error('Unsupported file type.');
      const key=crypto.randomUUID()+'-'+(file.name.replace(/\\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,62)||'file')+'.'+ext;
      host.firstChild.textContent=originals.length>1?'Uploading '+(index+1)+' of '+originals.length+'…':'Uploading…';
-     await upload('media/'+key,file,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:file.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:file.type});
+     const response=await fetch('/api/cms/upload/?name='+encodeURIComponent(original.name),{method:'PUT',headers:{'X-Studio-Editor':'1','Content-Type':file.type},body:file});const result=await response.json().catch(()=>null);if(!response.ok||!result)throw Error(result?.error||'Upload failed ('+response.status+').');
      const item={key,label:original.name,mime:file.type,bytes:file.size,written_at:new Date().toISOString()};
      db.files.unshift(item);uploaded.push(item);
     }catch(error){failed.push(original.name+': '+error.message)}
@@ -282,7 +281,7 @@ async function rotateMedia(f,angle){
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,f.mime,.94));
  if(!blob||blob.type!==f.mime)throw Error('This image format cannot be safely rotated in place. Export it as JPG, PNG or WebP first.');
  const replacement=new File([blob],f.label||('image.'+f.key.split('.').pop()),{type:f.mime});
- await upload('media/'+f.key,replacement,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:replacement.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.mime,clientPayload:'replace-existing'});
+ const response=await fetch('/api/cms/replace-media/?key='+encodeURIComponent(f.key),{method:'PUT',headers:{'X-Studio-Editor':'1','Content-Type':f.mime},body:replacement});const result=await response.json().catch(()=>null);if(!response.ok||!result)throw Error(result?.error||'Image replacement failed ('+response.status+').');
  const item=db.files.find(v=>v.key===f.key);
  if(item){item.bytes=blob.size;item.written_at=new Date().toISOString();}
  return item||{...f,bytes:blob.size,written_at:new Date().toISOString()};
