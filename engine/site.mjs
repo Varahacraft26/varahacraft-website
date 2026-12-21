@@ -85,6 +85,14 @@ async function handler(req,repo){
    }
    return json(info,201);
   }
+  if(req.method==="PUT"&&op==="replace-media"){
+   const key=url.searchParams.get("key"),mime=req.headers.get("content-type")?.split(";")[0],ext=filetypes[mime];
+   if(typeof key!=="string"||!/^[a-zA-Z0-9.-]{12,110}\\.(?:jpg|png|webp|avif|gif)$/.test(key)||!ext||key.split(".").pop()!==ext)return bad("Invalid image replacement.");
+   const size=Number(req.headers.get("content-length"));
+   if(!req.body||size>100*1024*1024)return bad("Choose an image up to 100 MB.",413);
+   try{await repo.replaceMedia(key,req.body,mime)}catch(error){console.error("Media replacement failed",error?.name||"Error");return bad("The original image could not be replaced.",503)}
+   return json({key,mime});
+  }
   if(req.method==="POST"&&op==="delete-media"){
    let data;try{data=await safeJSON(req,16000)}catch{return bad("Invalid media delete request.")}
    const valid=key=>typeof key==="string"&&/^[a-zA-Z0-9.-]{12,110}\.(?:mp4|webm|png|jpg|webp|gif|avif)$/.test(key);
