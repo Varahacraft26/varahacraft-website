@@ -16,6 +16,15 @@ const latest=async(repo,live)=>{
  if(repo.hostedDomain&&!data.state.studio.manualDomain)data.state.studio.domain=repo.hostedDomain;
  return data;
 };
+async function publicContent(repo){
+ try{return await latest(repo,true)}
+ catch(error){
+  console.error('Public content is using the repository fallback because Blob storage is unavailable.',error?.name||'Error');
+  const state=upgrade(initial());
+  if(repo.hostedDomain&&!state.studio.manualDomain)state.studio.domain=repo.hostedDomain;
+  return {revision:0,status:'published',state};
+ }
+}
 async function saveVersion(repo,data){
  const revision=data.revision+1;
  const status=data.status;
@@ -39,7 +48,7 @@ async function handler(req,repo){
   if(req.method!=='POST'||req.headers.get('x-vc-form')!=='1'||req.headers.get('sec-fetch-site')!=='same-origin'||!req.headers.get('origin')||new URL(req.headers.get('origin')).host!==(req.headers.get('host')||url.host))return bad('Use the website assistant.',403);
   const data=await safeJSON(req,2048).catch(()=>null);
   if(!data||data.consent!==true)return bad('Choose AI assistance first.');
-  const {state}=await latest(repo,true);
+  const {state}=await publicContent(repo);
   return json({answer:await ideas(data.question,state,process.env.VERCEL_OIDC_TOKEN)});
  }
  if(read&&path==='/api/phone-preview'){
