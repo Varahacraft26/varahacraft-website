@@ -30,6 +30,20 @@ async function route(req){
  if(!configured&&(path==='/api/visit'||path.startsWith('/api/enquiries/')))return bad('Website submissions need storage. Please use WhatsApp or email.',503);
  const repo=repository(store,()=>owner);repo.platform='vercel';repo.review=process.env.VERCEL_ENV==='preview';repo.hostedDomain='https://www.varahacraft.in';
  if(!configured)repo.latest=async()=>null;
+ if(path==='/api/media-share'&&req.method==='GET'){
+  const token=new URL(req.url).searchParams.get('token')||'';
+  const file=new URL(req.url).searchParams.get('file');
+  try{
+   const share=await repo.sharedAssets(token);
+   if(!share)return bad('This temporary media link has expired or is invalid.',410);
+   if(file){
+    if(!share.files.some(item=>item.key===file))return bad('Media file not found.',404);
+    return repo.file(file,req);
+   }
+   const files=share.files.map(item=>({...item,preview:'/api/media-share?token='+token+'&file='+encodeURIComponent(item.key)}));
+   return Response.json({expires:share.expires,files},{headers:{'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff'}});
+  }catch(error){console.error('Temporary media share read failed',error?.name||'Error');return bad('Temporary media access is unavailable.',503)}
+ }
  try{return await handler(req,repo)}
  catch(error){console.error('Website error',error.name);return bad('Storage unavailable. Check your private Blob connection.',503)}
 }
