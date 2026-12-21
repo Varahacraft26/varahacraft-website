@@ -143,6 +143,8 @@ async function tests(){
  for(const token of ['vc-ribbon','About Us','/about-us/','Print &amp; installation','vc-facts','vc-play','id="process"','id="brief-form"','id="client-files" multiple','name="phone"','/brief.js','/services/print-and-installation/'])assert(originalHome.includes(token),token);
  assert.equal(state.services.length,8);
  assert.equal(state.projects.length,14);
+assert.equal(state.groups.exhibition,'Exhibitions');
+assert(state.projects.filter(p=>p.service==='exhibition').every(p=>p.category==='exhibition'));
 assert.equal(new Set(pages.map(v=>v.effect)).size,39);
  assert(originalHome.includes('id="exhibition-stalls"')&&originalHome.includes('data-pavilion')&&originalHome.includes('src="/assets/pavilion.png"'));
  assert(existsSync('public/assets/pavilion-art.webp'));
