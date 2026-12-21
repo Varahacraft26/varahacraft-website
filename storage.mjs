@@ -5,7 +5,7 @@ const storeOpts={access:'private',useCache:false};
 const canUpload=async (path,clientPayload)=>{
  let pathname=String(path??'');
  try{pathname=decodeURIComponent(pathname)}catch{}
- pathname=pathname.replace(/^\\/+/, '');
+ pathname=pathname.replace(/^\/+/, '');
  if(!mediaPath.test(pathname)||pathname.includes('..'))throw Error('Choose a supported file.');
  return {addRandomSuffix:false,allowOverwrite:clientPayload==='replace-existing',maximumSizeInBytes:100*1024*1024,allowedContentTypes:[mediaTypes[path.split('.').pop()]]};
 };
