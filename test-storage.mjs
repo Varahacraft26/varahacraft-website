@@ -87,6 +87,11 @@ async function verify(){
  const key=crypto.randomUUID()+'-Example.mp4';
  await assert.rejects(canUpload('site/manifest-v1.json'));
  assert((await canUpload('media/'+key)).allowedContentTypes.includes('video/mp4'));
+ const legacyKey='media/'+crypto.randomUUID()+'_old_media.filename.jpg';
+ assert((await canUpload(legacyKey)).allowedContentTypes.includes('image/jpeg'));
+ assert((await canUpload('/'+legacyKey)).allowedContentTypes.includes('image/jpeg'));
+ assert((await canUpload(legacyKey.replace('/','%2F'))).allowedContentTypes.includes('image/jpeg'));
+ await assert.rejects(canUpload('media/../private.jpg'));
  await storage().upload({key,mime:'video/mp4'},'video');
  assert.equal((await storage().assets())[0].key,key);
  const media=await storage().file(key,req('media/'+key));assert.equal(await media.text(),'video');
