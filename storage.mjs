@@ -125,6 +125,17 @@ const intake={
    cached=Promise.resolve(next);
    return true;
   },
+  async createMediaShare(token,expires){
+   if(!/^[a-f0-9]{64}$/.test(token)||!Number.isFinite(expires)||expires<=Date.now()||expires>Date.now()+11*60*1000)throw Error('Invalid temporary media access.');
+   await store.put('media-share/'+token+'.json',JSON.stringify({expires}),{access:'private',contentType:'application/json',addRandomSuffix:false,allowOverwrite:false,ttlDays:1});
+   return true;
+  },
+  async sharedAssets(token){
+   if(!/^[a-f0-9]{64}$/.test(token))return null;
+   const row=await getJSON('media-share/'+token+'.json');
+   if(!row?.value||!Number.isFinite(row.value.expires)||row.value.expires<=Date.now())return null;
+   return {expires:row.value.expires,files:await this.assets()};
+  },
   async assets(){
    const files=[];let cursor;
    do{
