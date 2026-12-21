@@ -238,7 +238,7 @@ function uploader(video,done){
    const extensions={'image/jpeg':'jpg','image/png':'png','image/avif':'avif','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
    const ext=extensions[f.type];
    if(!ext)throw Error('Unsupported file type.');
-   const key=crypto.randomUUID()+'-'+(f.name.replace(/\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').slice(0,62)||'file')+'.'+ext;
+   const key=crypto.randomUUID()+'-'+(f.name.replace(/\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,62)||'file')+'.'+ext;
    host.firstChild.textContent='Uploading…';
    await upload('media/'+key,f,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:f.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.type});
    const file={key,label:f.name,mime:f.type,bytes:f.size,written_at:new Date().toISOString()};
