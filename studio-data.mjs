@@ -38,7 +38,7 @@ export const services = [
    ask:'Which event and city? Share the dates, wall and fascia sizes, and any printing or graphics installation needs.'}
 ];
 
-export const groups = {all:'All work',cgi:'CGI & motion',design:'Brand & graphics',web:'Websites',ugc:'UGC ads',print:'Print & spaces'};
+export const groups = {all:'All work',exhibition:'Exhibitions',cgi:'CGI & motion',design:'Brand & graphics',web:'Websites',ugc:'UGC ads',print:'Print & spaces'};
 export const projects = [
   {id:'aurum-noir',title:'Aurum Noir',type:'3D product film',category:'cgi',service:'cgi',asset:'cgi-perfume',alt:'Black and gold perfume bottle inside a spiral of light',position:'50% 49%',
    detail:'A fragrance launch told through glass, gold and reflection. A trail of light follows the bottle’s silhouette, separating the dark cap from the warm amber at its base.',
