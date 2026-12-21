@@ -85,6 +85,14 @@ async function handler(req,repo){
    }
    return json(info,201);
   }
+  if(req.method==="POST"&&op==="delete-media"){
+   let data;try{data=await safeJSON(req,16000)}catch{return bad("Invalid media delete request.")}
+   const valid=key=>typeof key==="string"&&/^[a-zA-Z0-9.-]{12,110}\.(?:mp4|webm|png|jpg|webp|gif|avif)$/.test(key);
+   if(!data||!Array.isArray(data.keys)||!data.keys.length||data.keys.length>100||data.keys.some(key=>!valid(key)))return bad("Select up to 100 uploaded media files.");
+   const keys=[...new Set(data.keys)];
+   try{for(const key of keys)await repo.removeMedia(key)}catch(error){console.error("Media delete failed",error?.name||"Error");return bad("One or more media files could not be deleted.",503)}
+   return json({deleted:keys});
+  }
   if(req.method==="POST"&&op==="remove-project"){
    let data;
    try{data=await safeJSON(req,4096)}catch{return bad('Invalid project request.')}
