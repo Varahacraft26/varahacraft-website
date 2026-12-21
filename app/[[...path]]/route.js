@@ -44,7 +44,7 @@ async function route(req){
   }catch(error){console.error('Temporary media share read failed',error?.name||'Error');return bad('Temporary media access is unavailable.',503)}
  }
  try{return await handler(req,repo)}
- catch(error){console.error('Website error',error.name);return bad('Storage unavailable. Check your private storage connection.',503)}
+ catch(error){console.error('Website error',error?.name||'Error',String(error?.message||'').slice(0,300));return bad('Storage unavailable. Check your private storage connection.',503)}
 }
 async function serve(req){
  try{
