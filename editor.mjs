@@ -269,7 +269,7 @@ async function rotateMedia(f,angle){
  ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);bitmap.close?.();
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.94));
  if(!blob)throw Error('Image editing failed.');
- const name=(f.label||'image').replace(/\\.[^.]*$/,'')+'-rotated.webp';
+ const name=(f.label||'image').replace(/\.[^.]*$/,'')+'-rotated.webp';
  const out=new File([blob],name,{type:'image/webp'});
  const key=crypto.randomUUID()+'-'+name.toLowerCase().replace(/[^a-z0-9.-]/g,'-').slice(0,70);
  await upload('media/'+key,out,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:out.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:'image/webp'});
