@@ -223,27 +223,38 @@ async function optimiseVideo(file){
  }catch{return file}
  finally{video.pause();video.src='';URL.revokeObjectURL(url)}
 }
-function uploader(video,done){
+function uploader(video,done,multiple=false){
  const accept=video===true?'video/mp4,video/webm':video===false?'image/jpeg,image/png,image/webp,image/avif,image/gif':'image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm';
- return `<label class="upload">Upload ${video===true?'video':video===false?'image':'media'}<input type="file" accept="${accept}" ${bind(async el=>{
-  const original=el.files[0];if(!original)return;
-  const host=el.parentElement;
-  el.disabled=true;host.firstChild.textContent='Optimising…';
+ return `<label class="upload">Upload ${video===true?'video':video===false?'image':'media'}<input type="file" accept="${accept}" ${multiple?'multiple':''} ${bind(async el=>{
+  const originals=[...el.files];if(!originals.length)return;
+  const host=el.parentElement,initialLabel=host.firstChild.textContent;
+  const uploaded=[],failed=[];
+  el.disabled=true;
   try{
-   if(original.size>100*1024*1024)throw Error("Choose a file up to 100 MB.");
-   let f=original;
-   if(f.type.startsWith('image/'))f=await optimiseImage(f);
-   else if(f.type==='video/mp4')f=await optimiseVideo(f);
-   if(f.size>100*1024*1024)throw Error("The optimised file is still over 100 MB.");
    const extensions={'image/jpeg':'jpg','image/png':'png','image/avif':'avif','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
-   const ext=extensions[f.type];
-   if(!ext)throw Error('Unsupported file type.');
-   const key=crypto.randomUUID()+'-'+(f.name.replace(/\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,62)||'file')+'.'+ext;
-   host.firstChild.textContent='Uploading…';
-   await upload('media/'+key,f,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:f.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.type});
-   const file={key,label:f.name,mime:f.type,bytes:f.size,written_at:new Date().toISOString()};
-   db.files.unshift(file);done('/media/'+file.key);notify('Uploaded '+file.label+(f.size<original.size?' · '+Math.round((1-f.size/original.size)*100)+'% smaller':''));
-  }finally{el.disabled=false;el.value='';host.firstChild.textContent='Upload media'}
+   for(let index=0;index<originals.length;index++){
+    const original=originals[index];
+    try{
+     if(original.size>100*1024*1024)throw Error('File is larger than 100 MB.');
+     host.firstChild.textContent=originals.length>1?'Optimising '+(index+1)+' of '+originals.length+'…':'Optimising…';
+     let file=original;
+     if(file.type.startsWith('image/'))file=await optimiseImage(file);
+     else if(file.type==='video/mp4')file=await optimiseVideo(file);
+     if(file.size>100*1024*1024)throw Error('Optimised file is still over 100 MB.');
+     const ext=extensions[file.type];
+     if(!ext)throw Error('Unsupported file type.');
+     const key=crypto.randomUUID()+'-'+(file.name.replace(/\\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,62)||'file')+'.'+ext;
+     host.firstChild.textContent=originals.length>1?'Uploading '+(index+1)+' of '+originals.length+'…':'Uploading…';
+     await upload('media/'+key,file,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:file.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:file.type});
+     const item={key,label:original.name,mime:file.type,bytes:file.size,written_at:new Date().toISOString()};
+     db.files.unshift(item);uploaded.push(item);
+    }catch(error){failed.push(original.name+': '+error.message)}
+   }
+   if(uploaded.length)done('/media/'+uploaded[uploaded.length-1].key);
+   if(!uploaded.length&&failed.length)throw Error(failed.join(' · '));
+   const summary='Uploaded '+uploaded.length+' of '+originals.length+' file'+(originals.length===1?'':'s')+'.';
+   notify(failed.length?summary+' Failed: '+failed.join(' · '):summary,failed.length>0);
+  }finally{el.disabled=false;el.value='';host.firstChild.textContent=initialLabel}
  },'change')}></label>`;
 }
 function files(video,done){
@@ -305,7 +316,7 @@ function mediaPage(){
   try{let done=0;for(const f of targets){await rotateMedia(f,angle);done++}mediaSelection.clear();notify('Rotated and replaced '+done+' original image'+(done===1?'':'s')+'.');draw()}
   catch(error){notify(error.message,true)}finally{main.inert=false}
  };
- return `<div class="row top"><p>Select uploaded files to rotate or delete. Built-in website assets are protected.</p><div class="actions">${button("Create 10-minute share link",shareMedia,"mini primary")}${uploader(null,()=>draw())}</div></div>
+ return `<div class="row top"><p>Select uploaded files to rotate or delete. Built-in website assets are protected.</p><div class="actions">${button("Create 10-minute share link",shareMedia,"mini primary")}${uploader(null,()=>draw(),true)}</div></div>
  <div class="actions"><button type="button" class="mini" ${bind(()=>{mediaSelection=new Set(entries.map((_,i)=>String(i)));draw()})}>Select all</button><button type="button" class="mini" ${bind(()=>{mediaSelection.clear();draw()})}>Clear selection</button><button type="button" class="mini primary" ${bind(()=>rotateSelected(90))} ${selected.some(f=>uploaded(f)&&!f.mime.startsWith('video'))?'':'disabled'}>↻ Rotate right 90° (clockwise)</button><button type="button" class="mini" ${bind(()=>rotateSelected(-90))} ${selected.some(f=>uploaded(f)&&!f.mime.startsWith('video'))?'':'disabled'}>↺ Rotate left 90° (counter-clockwise)</button><button type="button" class="mini danger" ${bind(()=>deleteMedia(selected))} ${selected.some(uploaded)?'':'disabled'}>Delete selected (${selected.filter(uploaded).length})</button></div>
  <div class="media-grid">${entries.map((f,i)=>`<div class="media-card"><label class="check"><input type="checkbox" ${mediaSelection.has(String(i))?'checked':''} ${bind(el=>{if(el.checked)mediaSelection.add(String(i));else mediaSelection.delete(String(i));draw()},'change')}>Select</label><button type="button" class="media-open" ${bind(()=>modal(`<div class="row"><strong>${esc(f.label)}</strong>${closeBtn()}</div><div class="fullmedia">${f.mime.startsWith('video')?`<video controls playsinline src="${attr(f.src)}"></video>`:photo(f.src)}</div><div class="actions"><a class="button" download="${attr(f.label)}" href="${attr(f.src)}">Download</a>${uploaded(f)?button('Delete file',()=>deleteMedia([f]),'mini danger'):''}${!f.mime.startsWith('video')&&uploaded(f)?button('↻ Rotate right 90° (clockwise)',async()=>{try{const item=await rotateMedia(f,90);dialog.close();notify('Image rotated and replaced.');draw()}catch(error){notify(error.message,true)}},'primary')+button('↺ Rotate left 90° (counter-clockwise)',async()=>{try{const item=await rotateMedia(f,-90);dialog.close();notify('Image rotated left and original replaced.');draw()}catch(error){notify(error.message,true)}}):''}${button('Copy path',async()=>{await navigator.clipboard.writeText(f.src);notify('Path copied')},'mini')}</div>`,'media-detail'))}><div>${photo(f.src,f.mime.startsWith('video'))}</div><span>${esc(f.label)}</span><small>${f.bytes?Math.ceil(f.bytes/1024)+' KB':'Original'} · ${esc(f.mime.split('/')[0])}</small></button></div>`).join('')}</div>`;
 }
