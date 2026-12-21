@@ -289,6 +289,15 @@ function mediaPage(){
    catch(error){notify(error.message,true)}finally{main.inert=false}
   },'Delete permanently');
  };
+ const shareMedia=async()=>{
+  try{
+   const result=await post('share-media',{});
+   const link=result.url;
+   modal(title('Temporary media access','Read-only access to uploaded media and previews. This link expires automatically in 10 minutes. Original files cannot be changed or deleted through this link.')+
+    '<label class="field"><span>Temporary share link</span><input readonly value="'+attr(link)+'"></label>'+ 
+    '<div class="actions">'+button('Copy link',async()=>{try{await navigator.clipboard.writeText(link);notify('Temporary link copied. Paste it into this chat.')}catch{notify('Copy failed. Select and copy the link manually.',true)}},'primary')+closeBtn()+'</div>','confirm');
+  }catch(error){notify(error.message,true)}
+ };
  const rotateSelected=async angle=>{
   const targets=selected.filter(f=>uploaded(f)&&!f.mime.startsWith('video'));
   if(!targets.length){notify('Select uploaded images to rotate.',true);return}
@@ -296,7 +305,7 @@ function mediaPage(){
   try{let done=0;for(const f of targets){await rotateMedia(f,angle);done++}mediaSelection.clear();notify('Rotated and replaced '+done+' original image'+(done===1?'':'s')+'.');draw()}
   catch(error){notify(error.message,true)}finally{main.inert=false}
  };
- return `<div class="row top"><p>Select uploaded files to rotate or delete. Built-in website assets are protected.</p>${uploader(null,()=>draw())}</div>
+ return `<div class="row top"><p>Select uploaded files to rotate or delete. Built-in website assets are protected.</p><div class="actions">${button("Create 10-minute share link",shareMedia,"mini primary")}${uploader(null,()=>draw())}</div></div>
  <div class="actions"><button type="button" class="mini" ${bind(()=>{mediaSelection=new Set(entries.map((_,i)=>String(i)));draw()})}>Select all</button><button type="button" class="mini" ${bind(()=>{mediaSelection.clear();draw()})}>Clear selection</button><button type="button" class="mini primary" ${bind(()=>rotateSelected(90))} ${selected.some(f=>uploaded(f)&&!f.mime.startsWith('video'))?'':'disabled'}>↻ Rotate right 90° (clockwise)</button><button type="button" class="mini" ${bind(()=>rotateSelected(-90))} ${selected.some(f=>uploaded(f)&&!f.mime.startsWith('video'))?'':'disabled'}>↺ Rotate left 90° (counter-clockwise)</button><button type="button" class="mini danger" ${bind(()=>deleteMedia(selected))} ${selected.some(uploaded)?'':'disabled'}>Delete selected (${selected.filter(uploaded).length})</button></div>
  <div class="media-grid">${entries.map((f,i)=>`<div class="media-card"><label class="check"><input type="checkbox" ${mediaSelection.has(String(i))?'checked':''} ${bind(el=>{if(el.checked)mediaSelection.add(String(i));else mediaSelection.delete(String(i));draw()},'change')}>Select</label><button type="button" class="media-open" ${bind(()=>modal(`<div class="row"><strong>${esc(f.label)}</strong>${closeBtn()}</div><div class="fullmedia">${f.mime.startsWith('video')?`<video controls playsinline src="${attr(f.src)}"></video>`:photo(f.src)}</div><div class="actions"><a class="button" download="${attr(f.label)}" href="${attr(f.src)}">Download</a>${uploaded(f)?button('Delete file',()=>deleteMedia([f]),'mini danger'):''}${!f.mime.startsWith('video')&&uploaded(f)?button('↻ Rotate right 90° (clockwise)',async()=>{try{const item=await rotateMedia(f,90);dialog.close();notify('Image rotated and replaced.');draw()}catch(error){notify(error.message,true)}},'primary')+button('↺ Rotate left 90° (counter-clockwise)',async()=>{try{const item=await rotateMedia(f,-90);dialog.close();notify('Image rotated left and original replaced.');draw()}catch(error){notify(error.message,true)}}):''}${button('Copy path',async()=>{await navigator.clipboard.writeText(f.src);notify('Path copied')},'mini')}</div>`,'media-detail'))}><div>${photo(f.src,f.mime.startsWith('video'))}</div><span>${esc(f.label)}</span><small>${f.bytes?Math.ceil(f.bytes/1024)+' KB':'Original'} · ${esc(f.mime.split('/')[0])}</small></button></div>`).join('')}</div>`;
 }
