@@ -84,7 +84,7 @@ async function handler(req,repo){
    const mime=req.headers.get("content-type")?.split(";")[0],ext=filetypes[mime];
    if(!Object.hasOwn(filetypes,mime)||!ext)return bad("Upload JPG, PNG, WebP, AVIF, GIF, MP4 or WebM.");
    const size=Number(req.headers.get("content-length"));
-   if(!size||size>repo.limit||!req.body)return bad(`Choose a file up to ${Math.floor(repo.limit/1048576)} MB.`,413);
+   if(!size||size>50*1024*1024||!req.body)return bad('Choose a file up to 50 MB.',413);
    const label=(url.searchParams.get("name")||"Media").trim().slice(0,160);
    const key=crypto.randomUUID()+"."+ext;
    const info={key,label,mime,bytes:size,written_at:new Date().toISOString()};
@@ -98,7 +98,7 @@ async function handler(req,repo){
    const key=url.searchParams.get("key"),mime=req.headers.get("content-type")?.split(";")[0],ext=filetypes[mime];
    if(typeof key!=="string"||!/^[a-zA-Z0-9.-]{12,110}\.(?:jpg|png|webp|avif|gif)$/.test(key)||!ext||key.split(".").pop()!==ext)return bad("Invalid image replacement.");
    const size=Number(req.headers.get("content-length"));
-   if(!req.body||size>100*1024*1024)return bad("Choose an image up to 100 MB.",413);
+   if(!req.body||size>50*1024*1024)return bad("Choose an image up to 50 MB.",413);
    try{await repo.replaceMedia(key,req.body,mime)}catch(error){console.error("Media replacement failed",error?.name||"Error");return bad("The original image could not be replaced.",503)}
    return json({key,mime});
   }
