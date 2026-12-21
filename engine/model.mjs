@@ -102,6 +102,11 @@ function upgrade(s){
   if(old)removeProject(s,old.id);
   s.portfolioVersion=1;
  }
+ if(s.exhibitionCategoryVersion!==1){
+  s.groups.exhibition??='Exhibitions';
+  for(const project of s.projects)if(project.service==='exhibition')project.category='exhibition';
+  s.exhibitionCategoryVersion=1;
+ }
  s.studio.manualDomain??=false;
  s.studio.geminiServices??=true;
  s.studio.aiSearch??=true;
