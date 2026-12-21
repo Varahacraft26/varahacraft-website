@@ -25,7 +25,7 @@ async function route(req){
    const body=await safeJSON(req,24000);
    if(body.type!=='blob.generate-client-token')return bad('Invalid request.');
    return Response.json(await handleUpload({request:req,body,onBeforeGenerateToken:canUpload,token:process.env.BLOB_READ_WRITE_TOKEN}),{headers:{'Cache-Control':'private,no-store'}});
-  }catch{return bad('Please choose a supported file and check storage settings.')}
+  }catch(error){console.error('Blob client token generation failed',error?.name||'Error',String(error?.message||'').slice(0,240));return bad('Upload token could not be created. Check the admin session and Blob configuration.',503)}
  }
  if(!configured&&(path==='/api/visit'||path.startsWith('/api/enquiries/')))return bad('Website submissions need storage. Please use WhatsApp or email.',503);
  const repo=repository(store,()=>owner);repo.platform='vercel';repo.review=process.env.VERCEL_ENV==='preview';repo.hostedDomain='https://www.varahacraft.in';
