@@ -279,16 +279,26 @@ async function rotateMedia(f,angle){
 function mediaPage(){
  const entries=[...db.files.map(f=>({...f,src:'/media/'+f.key})),...builtins];
  const selected=entries.filter((f,i)=>mediaSelection.has(String(i)));
- const rotateSelected=async angle=>{
-  if(!selected.length)return;
-  const main=$('main');main.inert=true;
-  try{let done=0;for(const f of selected){if(f.mime.startsWith('video'))continue;await rotateMedia(f,angle);done++}
-   mediaSelection.clear();notify('Created '+done+' rotated image'+(done===1?'':'s')+'. Originals kept unchanged.');draw();
-  }catch(e){notify(e.message,true)}finally{main.inert=false}
+ const uploaded=f=>!!f.key&&db.files.some(v=>v.key===f.key);
+ const deleteMedia=items=>{
+  const removable=items.filter(uploaded);
+  if(!removable.length){notify('Built-in website assets cannot be deleted here.',true);return}
+  confirmAction('Delete '+removable.length+' media file'+(removable.length===1?'?':'s?'),'This permanently deletes selected uploads from Blob storage. Any website section using these files may show a missing image or video.',async()=>{
+   const main=$('main');main.inert=true;
+   try{const result=await post('delete-media',{keys:removable.map(f=>f.key)});const gone=new Set(result.deleted||[]);db.files=db.files.filter(f=>!gone.has(f.key));mediaSelection.clear();draw();notify('Deleted '+gone.size+' media file'+(gone.size===1?'':'s')+'.')}
+   catch(error){notify(error.message,true)}finally{main.inert=false}
+  },'Delete permanently');
  };
- return `<div class="row top"><p>Select multiple files, rotate selected images, or open an item for editing.</p>${uploader(null,()=>draw())}</div>
- <div class="actions"><button type="button" class="mini" ${bind(()=>{mediaSelection=new Set(entries.map((_,i)=>String(i)));draw()})}>Select all</button><button type="button" class="mini" ${bind(()=>{mediaSelection.clear();draw()})}>Clear selection</button><button type="button" class="mini primary" ${bind(()=>rotateSelected(90))} ${selected.length?'':'disabled'}>Rotate selected 90° clockwise (${selected.length})</button><button type="button" class="mini" ${bind(()=>rotateSelected(-90))} ${selected.length?'':'disabled'}>Rotate selected 90° counter-clockwise</button></div>
- <div class="media-grid">${entries.map((f,i)=>`<div class="media-card"><label class="check"><input type="checkbox" ${mediaSelection.has(String(i))?'checked':''} ${bind(el=>{if(el.checked)mediaSelection.add(String(i));else mediaSelection.delete(String(i));draw()},'change')}>Select</label><button type="button" class="media-open" ${bind(()=>modal(`<div class="row"><strong>${esc(f.label)}</strong>${closeBtn()}</div><div class="fullmedia">${f.mime.startsWith('video')?`<video controls playsinline src="${attr(f.src)}"></video>`:photo(f.src)}</div><div class="actions"><a class="button" download="${attr(f.label)}" href="${attr(f.src)}">Download</a>${!f.mime.startsWith('video')?button('Rotate 90° clockwise',async()=>{try{const item=await rotateMedia(f,90);dialog.close();notify('Rotated copy created: '+item.label);draw()}catch(e){notify(e.message,true)}},'primary')+button('Rotate 90° counter-clockwise',async()=>{try{const item=await rotateMedia(f,-90);dialog.close();notify('Rotated copy created: '+item.label);draw()}catch(e){notify(e.message,true)}}):''}${button('Copy path',async()=>{await navigator.clipboard.writeText(f.src);notify('Path copied')},'mini')}</div>`,'media-detail'))}><div>${photo(f.src,f.mime.startsWith('video'))}</div><span>${esc(f.label)}</span><small>${f.bytes?Math.ceil(f.bytes/1024)+' KB':'Original'} · ${esc(f.mime.split('/')[0])}</small></button></div>`).join('')}</div>`;
+ const rotateSelected=async angle=>{
+  const targets=selected.filter(f=>uploaded(f)&&!f.mime.startsWith('video'));
+  if(!targets.length){notify('Select uploaded images to rotate.',true);return}
+  const main=$('main');main.inert=true;
+  try{let done=0;for(const f of targets){await rotateMedia(f,angle);done++}mediaSelection.clear();notify('Created '+done+' rotated image'+(done===1?'':'s')+'. Originals kept unchanged.');draw()}
+  catch(error){notify(error.message,true)}finally{main.inert=false}
+ };
+ return `<div class="row top"><p>Select uploaded files to rotate or delete. Built-in website assets are protected.</p>${uploader(null,()=>draw())}</div>
+ <div class="actions"><button type="button" class="mini" ${bind(()=>{mediaSelection=new Set(entries.map((_,i)=>String(i)));draw()})}>Select all</button><button type="button" class="mini" ${bind(()=>{mediaSelection.clear();draw()})}>Clear selection</button><button type="button" class="mini primary" ${bind(()=>rotateSelected(90))} ${selected.some(f=>uploaded(f)&&!f.mime.startsWith('video'))?'':'disabled'}>Rotate selected 90° clockwise</button><button type="button" class="mini" ${bind(()=>rotateSelected(-90))} ${selected.some(f=>uploaded(f)&&!f.mime.startsWith('video'))?'':'disabled'}>Rotate selected 90° counter-clockwise</button><button type="button" class="mini danger" ${bind(()=>deleteMedia(selected))} ${selected.some(uploaded)?'':'disabled'}>Delete selected (${selected.filter(uploaded).length})</button></div>
+ <div class="media-grid">${entries.map((f,i)=>`<div class="media-card"><label class="check"><input type="checkbox" ${mediaSelection.has(String(i))?'checked':''} ${bind(el=>{if(el.checked)mediaSelection.add(String(i));else mediaSelection.delete(String(i));draw()},'change')}>Select</label><button type="button" class="media-open" ${bind(()=>modal(`<div class="row"><strong>${esc(f.label)}</strong>${closeBtn()}</div><div class="fullmedia">${f.mime.startsWith('video')?`<video controls playsinline src="${attr(f.src)}"></video>`:photo(f.src)}</div><div class="actions"><a class="button" download="${attr(f.label)}" href="${attr(f.src)}">Download</a>${uploaded(f)?button('Delete file',()=>deleteMedia([f]),'mini danger'):''}${!f.mime.startsWith('video')&&uploaded(f)?button('Rotate 90° clockwise',async()=>{try{const item=await rotateMedia(f,90);dialog.close();notify('Rotated copy created: '+item.label);draw()}catch(error){notify(error.message,true)}},'primary')+button('Rotate 90° counter-clockwise',async()=>{try{const item=await rotateMedia(f,-90);dialog.close();notify('Rotated copy created: '+item.label);draw()}catch(error){notify(error.message,true)}}):''}${button('Copy path',async()=>{await navigator.clipboard.writeText(f.src);notify('Path copied')},'mini')}</div>`,'media-detail'))}><div>${photo(f.src,f.mime.startsWith('video'))}</div><span>${esc(f.label)}</span><small>${f.bytes?Math.ceil(f.bytes/1024)+' KB':'Original'} · ${esc(f.mime.split('/')[0])}</small></button></div>`).join('')}</div>`;
 }
 const slug=prefix=>prefix+'-'+Math.random().toString(36).slice(2,8);
 const options=(list,k='name')=>Object.fromEntries(list.map(v=>[v.id,v[k]]));
