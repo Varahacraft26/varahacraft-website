@@ -1,5 +1,4 @@
-const supabaseProvider=process.env.STORAGE_PROVIDER==='supabase';
-const store=supabaseProvider?await import('../../supabase-provider.mjs'):await import('@vercel/blob');
+import * as store from '@vercel/blob';
 import {handler,bad} from '../../engine/site.mjs';
 import {repository,canUpload} from '../../storage.mjs';
 import {gate,slowDown,safeResponse,safeJSON} from '../../engine/security.mjs';
@@ -10,7 +9,7 @@ export const dynamic='force-dynamic';
 async function route(req){
  const key=process.env.VARAHACRAFT_ADMIN_KEY;
  const path=new URL(req.url).pathname.replace(/\/+$/,'');
- const configured=supabaseProvider?!!(process.env.SUPABASE_URL&&process.env.SUPABASE_SECRET_KEY):!!process.env.BLOB_READ_WRITE_TOKEN;
+ const configured=!!process.env.BLOB_READ_WRITE_TOKEN;
  let owner=false;
  if(path==='/admin'||path==='/admin.html'||path.startsWith('/admin/')||path.startsWith('/api/cms/')){
   if(!configured)return bad('Owner access is not configured.',503);
@@ -44,7 +43,7 @@ async function route(req){
   }catch(error){console.error('Temporary media share read failed',error?.name||'Error');return bad('Temporary media access is unavailable.',503)}
  }
  try{return await handler(req,repo)}
- catch(error){console.error('Website error',error?.name||'Error',String(error?.message||'').slice(0,300));return bad('Storage unavailable. Check your private storage connection.',503)}
+ catch(error){console.error('Website error',error?.name||'Error',String(error?.message||'').slice(0,300));return bad('Storage unavailable. Check your private Blob connection.',503)}
 }
 async function serve(req){
  try{
