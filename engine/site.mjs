@@ -142,7 +142,7 @@ async function handler(req,repo){
   return bad("Unknown editor action.",404);
  }
  if(!read)return bad("Method not allowed.",405);
- const {state}=await latest(repo,true);
+ const {state}=await publicContent(repo);
  const canonical=path==="/"?"/":path+"/";
  const domain=state.studio.domain;
  const searchable=!repo.review&&state.studio.aiSearch!==false;
