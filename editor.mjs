@@ -1,5 +1,17 @@
-import {upload} from '@vercel/blob/client';
 'use strict';
+async function directUpload(pathname,file,contentType,clientPayload){
+ const response=await fetch('/api/cms/client-upload/',{method:'POST',headers:{'X-Studio-Editor':'1','Content-Type':'application/json'},body:JSON.stringify({pathname,clientPayload:clientPayload||null,contentType,size:file.size})});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data?.url)throw Error(data?.error||'Upload could not be started ('+response.status+').');
+ await new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();
+  xhr.open('PUT',data.url);
+  xhr.setRequestHeader('Content-Type',contentType);
+  xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(Error('Upload failed ('+xhr.status+'). Check the storage CORS rule for this site.'));
+  xhr.onerror=()=>reject(Error('Upload failed. Check the connection and the storage CORS rule for this site.'));
+  xhr.send(file);
+ });
+}
 const $=q=>document.querySelector(q);
 const app=$('#app'),dialog=$('#dialog');
 let doc,db,tab='Dashboard',dirty=false,busy=false,page='/',focusIndex={},counter=0,timer,renderToken=0;
@@ -240,7 +252,7 @@ function uploader(video,done){
    if(!ext)throw Error('Unsupported file type.');
    const key=crypto.randomUUID()+'-'+(f.name.replace(/\.[^.]*$/,'').replace(/[^a-zA-Z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,62)||'file')+'.'+ext;
    host.firstChild.textContent='Uploading…';
-   await upload('media/'+key,f,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:f.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.type});
+   await directUpload('media/'+key,f,f.type);
    const file={key,label:f.name,mime:f.type,bytes:f.size,written_at:new Date().toISOString()};
    db.files.unshift(file);done('/media/'+file.key);notify('Uploaded '+file.label+(f.size<original.size?' · '+Math.round((1-f.size/original.size)*100)+'% smaller':''));
   }finally{el.disabled=false;el.value='';host.firstChild.textContent='Upload media'}
@@ -271,7 +283,7 @@ async function rotateMedia(f,angle){
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,f.mime,.94));
  if(!blob||blob.type!==f.mime)throw Error('This image format cannot be safely rotated in place. Export it as JPG, PNG or WebP first.');
  const replacement=new File([blob],f.label||('image.'+f.key.split('.').pop()),{type:f.mime});
- await upload('media/'+f.key,replacement,{access:'private',handleUploadUrl:'/api/cms/client-upload/',multipart:replacement.size>4*1024*1024,headers:{'X-Studio-Editor':'1'},contentType:f.mime,clientPayload:'replace-existing'});
+ await directUpload('media/'+f.key,replacement,f.mime,'replace-existing');
  const item=db.files.find(v=>v.key===f.key);
  if(item){item.bytes=blob.size;item.written_at=new Date().toISOString();}
  return item||{...f,bytes:blob.size,written_at:new Date().toISOString()};
@@ -283,7 +295,7 @@ function mediaPage(){
  const deleteMedia=items=>{
   const removable=items.filter(uploaded);
   if(!removable.length){notify('Built-in website assets cannot be deleted here.',true);return}
-  confirmAction('Delete '+removable.length+' media file'+(removable.length===1?'?':'s?'),'This permanently deletes selected uploads from Blob storage. Any website section using these files may show a missing image or video.',async()=>{
+  confirmAction('Delete '+removable.length+' media file'+(removable.length===1?'?':'s?'),'This permanently deletes selected uploads from storage. Any website section using these files may show a missing image or video.',async()=>{
    const main=$('main');main.inert=true;
    try{const result=await post('delete-media',{keys:removable.map(f=>f.key)});const gone=new Set(result.deleted||[]);db.files=db.files.filter(f=>!gone.has(f.key));mediaSelection.clear();draw();notify('Deleted '+gone.size+' media file'+(gone.size===1?'':'s')+'.')}
    catch(error){notify(error.message,true)}finally{main.inert=false}
