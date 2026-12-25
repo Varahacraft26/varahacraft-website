@@ -65,6 +65,6 @@ async function serve(req){
  try{
   const denied=gate(req)||await slowDown(req,'vercel');
   return denied||safeResponse(req,await route(req),true);
- }catch{return bad('The service could not process this request. Try again shortly.',503)}
+ }catch(error){console.error('Request failed',error?.name||'Error',String(error?.message||'').slice(0,240));return bad('The service could not process this request. Try again shortly.',503)}
 }
 export {serve as GET,serve as HEAD,serve as POST,serve as PUT};
