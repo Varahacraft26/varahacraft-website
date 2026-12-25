@@ -80,7 +80,7 @@ function safeResponse(req,response,vercel=false){
  }
  if(html){
   const script="'self'";
-  const conn="'self'"+(session&&vercel?" https://*.blob.vercel-storage.com https://vercel.com https://api.vercel.com":"");
+  const conn="'self'"+(session&&vercel?" https://*.backblazeb2.com https://vercel.com https://api.vercel.com":"");
   headers.set('Content-Security-Policy',[
    "default-src 'none'",`script-src ${script}`,"script-src-attr 'none'","style-src 'self' 'unsafe-inline'",
    "font-src 'self'","img-src 'self' https: data: blob:","media-src 'self' https: blob:",

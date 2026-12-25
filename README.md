@@ -1,10 +1,10 @@
 # VarahaCraft website for GitHub and Vercel
 
-This package contains the 33-page website, server-rendered pages, interactive planet, exhibition planner, original portfolio assets, website editor and a storage adapter for a private Vercel Blob store. It is a separate deployment from the review website. The starting content is included. Later changes made in one deployment do not automatically appear in the other.
+This package contains the 33-page website, server-rendered pages, interactive planet, exhibition planner, original portfolio assets, website editor and a storage adapter for a private Backblaze B2 bucket (S3-compatible API). It is a separate deployment from the review website. The starting content is included. Later changes made in one deployment do not automatically appear in the other.
 
 ## Updating an existing VarahaCraft admin deployment
 
-Keep the existing private Blob store, admin key and domain settings. Replace the application files with the extracted contents in a branch, keeping package.json at the repository root if the Vercel root is the repository root. Use a separate test store for previews. After testing, deploy the production branch. Do not add the ZIP, environment files, admin backups or node_modules to the repo. Skip first-time setup if the existing owner login works.
+Keep the existing private B2 bucket, admin key and domain settings. Replace the application files with the extracted contents in a branch, keeping package.json at the repository root if the Vercel root is the repository root. Use a separate test store for previews. After testing, deploy the production branch. Do not add the ZIP, environment files, admin backups or node_modules to the repo. Skip first-time setup if the existing owner login works.
 
 The standard The Expo Maker item is removed on first load of older content. Other projects and previous stored revisions are retained. Refresh an open editor before making more changes. An update in the ChatGPT review editor will not update the Vercel deployment.
 
@@ -13,7 +13,7 @@ The standard The Expo Maker item is removed on first load of older content. Othe
 1. Record the current production deployment for rollback. Export the original website and admin data first. Create a new branch in the GitHub repository that feeds www.varahacraft.in. Keep the current production branch intact until the preview passes.
 2. Put the contents of this package at the Vercel project’s configured root in the new branch. Replace the old application there. Avoid mixing old routes, old public/index.html, old rewrites or old admin files with this app. Keep existing DNS records and domain settings in place.
 3. Select Next.js as the framework, Node.js 22.13 or newer and npm as the package manager. Use npm run build. Remove any old output-directory override such as dist. The repository includes vercel.json and package-lock.json.
-4. Connect a new private Vercel Blob store. Set BLOB_READ_WRITE_TOKEN on the server for the environment being tested. Use the token from that store. Do not expose it in browser code. Use separate stores for testing and production so preview edits stay isolated.
+4. Create a private Backblaze B2 bucket and a bucket-restricted application key (read/write). Set B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME, B2_ENDPOINT (for example s3.us-east-005.backblazeb2.com) and B2_REGION (for example us-east-005) on the server for the environment being tested. Do not expose the key in browser code. Use separate buckets for testing and production so preview edits stay isolated. The bucket needs a CORS rule allowing PUT from the site origin (production and the preview alias) with the Content-Type header, because admin media uploads go directly from the browser to B2 with a short-lived presigned URL.
 5. Generate an owner key locally using the command below. Save its output in your password manager. Add it as the server environment variable VARAHACRAFT_ADMIN_KEY. Use a separate key per environment. Keep it out of GitHub and chat.
 
 ```sh
@@ -41,7 +41,7 @@ Photo and video display limits apply to new media blocks. Responsive WebP varian
 - Preview shows the selected page of your draft. Save draft stores edits separately. Publish applies the complete draft to this deployment. History can restore one of the last 80 saved versions or the starting content as a draft. Check the restored draft and publish when ready.
 - History also exports or imports JSON settings and content. Keep copies of all uploaded media. The JSON contains paths, not video or image bytes. To move edits between deployments, import the JSON and re-upload and reselect any new media before publishing.
 
-Test the preview using both environment variables and a private Blob store. Send an example enquiry, download the attachments as the owner and check that a signed-out browser is denied. Analytics and enquiries are saved in the private store.
+Test the preview using the environment variables and a private B2 bucket. Send an example enquiry, download the attachments as the owner and check that a signed-out browser is denied. Analytics and enquiries are saved in the private store.
 
 ## Google Search and Gemini
 
@@ -61,9 +61,9 @@ npm run build
 npm run start
 ```
 
-The tests cover the page model, internal references, admin access, draft isolation, version conflicts, media routing and search settings. Storage tests use a simulated store. Run the preview checks above with a real private Blob store before changing production. The app reads initial public content without credentials. Admin storage requires the configured environment variables. Rebuild after changing environment variables.
+The tests cover the page model, internal references, admin access, draft isolation, version conflicts, media routing and search settings. Storage tests use a simulated store. Run the preview checks above with a real private B2 bucket before changing production. The app reads initial public content without credentials. Admin storage requires the configured environment variables. Rebuild after changing environment variables.
 
-References are available in [Google Search guidance](https://developers.google.com/search/docs/appearance/ai-features), [Vercel private storage](https://vercel.com/docs/vercel-blob/private-storage) and [Vercel client uploads](https://vercel.com/docs/vercel-blob/client-upload).
+References are available in [Google Search guidance](https://developers.google.com/search/docs/appearance/ai-features) and the [Backblaze B2 S3-compatible API](https://www.backblaze.com/docs/cloud-storage-s3-compatible-api).
 
 
 ## Dashboard and new enquiries
@@ -176,6 +176,6 @@ https://developers.google.com/search/docs/essentials/spam-policies
 
 Open Projects or Pages & SEO → /work/. Choose Remove next to a project. Remove from website creates a published revision immediately. Remove from draft saves a draft and leaves the public site alone. With an existing draft, review changes and press Publish to make the removal public. Save any unsaved changes before removal. History lets you restore an earlier saved revision as a draft. Media files are retained for other uses.
 
-On Vercel, ensure Production uses its existing private Blob store and the admin origin matches the exact HTTPS domain. Do not create a replacement store when updating a live deployment. Deploy the source from the root of this archive. The hosted review site uses separate storage.
+On Vercel, ensure Production uses its existing private B2 bucket and the admin origin matches the exact HTTPS domain. Do not create a replacement store when updating a live deployment. Deploy the source from the root of this archive. The hosted review site uses separate storage.
 
 Existing Vercel sites should retain their current private store and owner settings. The first save reads existing site/manifest-v1.json and starts a create-only record under site/commits-v2/ for each new version. Keep both folders and the legacy history. Older builds cannot read new saves. Use the updated admin History to restore content.

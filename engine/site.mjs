@@ -19,7 +19,7 @@ const latest=async(repo,live)=>{
 async function publicContent(repo){
  try{return await latest(repo,true)}
  catch(error){
-  console.error('Public content is using the repository fallback because Blob storage is unavailable.',error?.name||'Error');
+  console.error('Public content is using the repository fallback because storage is unavailable.',error?.name||'Error');
   const state=upgrade(initial());
   if(repo.hostedDomain&&!state.studio.manualDomain)state.studio.domain=repo.hostedDomain;
   return {revision:0,status:'published',state};
