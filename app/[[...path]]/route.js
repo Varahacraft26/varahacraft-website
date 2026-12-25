@@ -19,6 +19,28 @@ async function route(req){
   if(result instanceof Response)return result;
   owner=result===true;
  }
+ if(path==='/api/migrate-blob'&&req.method==='POST'){
+  if(!configured||!process.env.MIGRATE_TOKEN||req.headers.get('x-migrate-token')!==process.env.MIGRATE_TOKEN||!process.env.BLOB_READ_WRITE_TOKEN)return bad('Not available.',404);
+  const auth={authorization:'Bearer '+process.env.BLOB_READ_WRITE_TOKEN,'x-api-version':'13'};
+  const blobs=[];let cursor='';
+  do{
+   const res=await fetch('https://blob.vercel-storage.com/?limit=1000'+(cursor?'&cursor='+encodeURIComponent(cursor):''),{headers:auth});
+   if(!res.ok)return Response.json({error:'list failed',status:res.status,body:(await res.text()).slice(0,300)},{status:502});
+   const data=await res.json();blobs.push(...(data.blobs||[]));cursor=data.hasMore?data.cursor:'';
+  }while(cursor);
+  let copied=0,skipped=0;const failed=[];
+  for(const blob of blobs){
+   if(blob.pathname.includes('/attempts-')){skipped++;continue}
+   try{
+    const res=await fetch(blob.url,{headers:auth});
+    if(!res.ok)throw new Error('get '+res.status);
+    const buf=Buffer.from(await res.arrayBuffer());
+    await store.put(blob.pathname,buf,{access:'private',contentType:blob.contentType||res.headers.get('content-type')||'application/octet-stream',addRandomSuffix:false,allowOverwrite:true});
+    copied++;
+   }catch(error){failed.push(blob.pathname+': '+String(error?.message||error).slice(0,120))}
+  }
+  return Response.json({total:blobs.length,copied,skipped,failed},{headers:{'Cache-Control':'private,no-store'}});
+ }
  if(path==='/api/cms/client-upload'){
   if(!owner||req.method!=='POST'||req.headers.get('x-studio-editor')!=='1'||['cross-site','same-site'].includes(req.headers.get('sec-fetch-site')))return bad('Please sign in again.',403);
   try{
