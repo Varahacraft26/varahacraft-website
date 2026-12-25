@@ -19,8 +19,8 @@ async function route(req){
   if(result instanceof Response)return result;
   owner=result===true;
  }
- if(path==='/api/migrate-blob'&&req.method==='POST'){
-  if(!configured||!process.env.MIGRATE_TOKEN||req.headers.get('x-migrate-token')!==process.env.MIGRATE_TOKEN||!process.env.BLOB_READ_WRITE_TOKEN)return bad('Not available.',404);
+ if(path==='/api/migrate-blob'){
+  if(!configured||!process.env.MIGRATE_TOKEN||(req.headers.get('x-migrate-token')||new URL(req.url).searchParams.get('token'))!==process.env.MIGRATE_TOKEN||!process.env.BLOB_READ_WRITE_TOKEN)return bad('Not available.',404);
   const auth={authorization:'Bearer '+process.env.BLOB_READ_WRITE_TOKEN,'x-api-version':'13'};
   const blobs=[];let cursor='';
   do{
