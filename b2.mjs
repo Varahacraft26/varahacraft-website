@@ -48,9 +48,10 @@ const xmlText=(xml,tag)=>{
 const precondition=message=>{const error=new Error('precondition failed: '+message);error.name='BlobPreconditionFailedError';return error};
 
 function createB2Store(env=process.env,fetchImpl=fetch){
- const keyId=env.B2_KEY_ID,applicationKey=env.B2_APPLICATION_KEY,bucket=env.B2_BUCKET_NAME;
- const region=env.B2_REGION||'us-east-005';
- const endpoint=(env.B2_ENDPOINT||`s3.${region}.backblazeb2.com`).replace(/^https?:\/\//,'').replace(/\/+$/,'');
+ const clean=value=>String(value||'').trim();
+ const keyId=clean(env.B2_KEY_ID),applicationKey=clean(env.B2_APPLICATION_KEY),bucket=clean(env.B2_BUCKET_NAME);
+ const region=clean(env.B2_REGION)||'us-east-005';
+ const endpoint=(clean(env.B2_ENDPOINT)||`s3.${region}.backblazeb2.com`).replace(/^https?:\/\//,'').replace(/\/+$/,'');
  if(!keyId||!applicationKey||!bucket||!endpoint)return null;
  const base=`https://${endpoint}/${enc(bucket)}`;
  const objectUrl=path=>new URL(base+'/'+encodePath(path));
@@ -66,7 +67,7 @@ function createB2Store(env=process.env,fetchImpl=fetch){
  async function fail(op,response){
   const text=await response.text().catch(()=>'');
   const code=xmlText(text,'Code')||'UnknownError';
-  throw new Error(`B2 ${op} failed (${response.status} ${code})`);
+  throw new Error(`B2 ${op} failed (${response.status} ${code}) keyIdLen=${keyId.length} keyIdPrefix=${keyId.slice(0,3)} region=${region} endpoint=${endpoint}`);
  }
  const meta=(path,response)=>({
   pathname:path,
