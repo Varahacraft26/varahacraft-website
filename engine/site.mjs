@@ -152,6 +152,7 @@ async function handler(req,repo){
  }
  if(answerBot(req)&&(!searchable||state.seo[canonical]?.noindex))return refuse();
  if(path==="/sitemap.xml")return reply(sitemap(domain,render(state,"-").pages),"application/xml");
+ if(path==="/llms.txt"){const svc=state.services.map(v=>`- [${v.name}](${domain}/services/): ${v.summary||v.description||''}`).join("\n");return reply(`# VarahaCraft\n\n> VarahaCraft is a New Delhi creative studio for digital marketing, website design with customised admin panel, branding and logo design, AI video ads, UGC ads, social media management, graphic design, 3D CGI and exhibition stall design. Serving Delhi NCR, Mumbai, Hyderabad and Bengaluru.\n\n## Services\n${svc}\n\n## Key pages\n- [Home](${domain}/)\n- [Services](${domain}/services/)\n- [Work](${domain}/work/)\n- [About](${domain}/about-us/)\n- [Contact](${domain}/contact/)\n\n## Contact\n- Phone/WhatsApp: +91 99111 39009\n- Email: info@varahacraft.in\n- Hours: Mon to Sat, 10 am to 7 pm IST\n`,"text/plain")}
  const page=render(state,canonical);
  if(repo.review)page.html=page.html.replace(/<meta name="robots" content="[^"]*">/,'<meta name="robots" content="noindex, follow">');
  return reply(page.html,"text/html",page.found?200:404);

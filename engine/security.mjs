@@ -1,11 +1,11 @@
 const excludedAgents=['GPTBot','ClaudeBot','CCBot','Bytespider','Meta-ExternalAgent','Amazonbot','Applebot-Extended','cohere-ai','Diffbot','AI2Bot','anthropic-ai','YouBot','PetalBot','ImagesiftBot','omgili','FacebookBot','Timpibot','MistralAI-User'];
 const agentPattern=new RegExp('(?:^|[^a-z0-9_-])(?:'+excludedAgents.join('|')+')(?:$|[^a-z0-9_-])','i');
-const answerAgents=['OAI-SearchBot','Claude-SearchBot','PerplexityBot'];
+const answerAgents=['OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot','Perplexity-User','Googlebot','Bingbot'];
 const searchAgent=new RegExp('(?:^|[^a-z0-9_-])(?:'+answerAgents.join('|')+')(?:$|[^a-z0-9_-])','i');
-const answerPaths=['/','/about-us/','/contact/','/services/','/exhibitions/'];
+const answerPaths=['/','/about-us/','/contact/','/services/','/exhibitions/','/llms.txt'];
 function answerBot(req){return searchAgent.test(req.headers.get('user-agent')||'')}
 function crawlRules(domain,serviceDiscovery=true,aiSearch=true,hidden=[]){
- const answerRules=aiSearch?['Allow: /$','Allow: /about-us/$','Allow: /contact/$','Allow: /services/','Allow: /exhibitions/','Allow: /sitemap.xml$',...hidden.map(p=>'Disallow: '+p+'$')]:[];
+ const answerRules=aiSearch?['Allow: /$','Allow: /about-us/$','Allow: /contact/$','Allow: /services/','Allow: /exhibitions/','Allow: /llms.txt$','Allow: /sitemap.xml$',...hidden.map(p=>'Disallow: '+p+'$')]:[];
 
  return ['User-agent: *','Allow: /','Disallow: /admin','Disallow: /api/','',
  'User-agent: __usage_ai-training','Disallow: /','',
@@ -32,7 +32,7 @@ function gate(request){
  if(path!='/robots.txt'&&agentPattern.test(h.get('user-agent')||''))return refuse();
  if(answerBot(request)&&path!=='/robots.txt'){
   const normalized=path==='/'?'/':path+'/';
-  if(!['GET','HEAD'].includes(request.method)||!(path==='/sitemap.xml'||answerPaths.includes(normalized)||/^\/(?:exhibitions|services)\/[a-z0-9-]+\/$/.test(normalized)))return refuse();
+  if(!['GET','HEAD'].includes(request.method)||!(path==='/sitemap.xml'||path==='/llms.txt'||answerPaths.includes(normalized)||/^\/(?:exhibitions|services)\/[a-z0-9-]+\/$/.test(normalized)))return refuse();
  }
  if(site==='cross-site'&&['image','video','audio'].includes(h.get('sec-fetch-dest'))&&/^\/(?:assets|media)\//.test(path))return refuse();
  if(!['GET','HEAD'].includes(request.method)){
