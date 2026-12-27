@@ -129,7 +129,7 @@ const selectedFiles=[],picker=get('#client-files'),drop=get('#drop-area'),MB=102
       sendStatus.textContent='Confirming receipt…';
       const out=await transmit('finish');
       if(!out.done)throw Error('Please retry.');
-      get('#review h2').textContent='Enquiry received.';
+      get('#review h2').textContent='Enquiry received.';window.gtag&&gtag('event','generate_lead',{page_path:location.pathname});
       get('#review-note').textContent=`Your reference is ${out.ref}. ${selectedFiles.length?selectedFiles.length+' file'+(selectedFiles.length===1?'':'s')+' received. ':''}We’ll reply using the contact details you shared.`;
       sendBtn.hidden=edit.hidden=true;get('#start-over').hidden=false;sendStatus.textContent='';
       get('#follow-actions').hidden=get('#follow-label').hidden=false;
